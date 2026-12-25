@@ -67,3 +67,33 @@ button,a,input{touch-action:manipulation}
  html{scroll-behavior:auto}
  *,*::before,*::after{transition:none!important;animation:none!important}
 }
+
+/* Member account and authentication */
+.account-top{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;border:1px solid rgba(167,139,250,.42);border-radius:7px;background:rgba(139,92,246,.13);color:#e9ddff;font-size:11px;max-width:180px}
+.account-top:hover{background:rgba(139,92,246,.23);border-color:rgba(167,139,250,.7)}
+.account-top span{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-modal,.account-modal{width:min(100%,440px);max-height:min(90dvh,760px);overflow:auto;position:relative;padding:32px;background:#14121c;border:1px solid #a78bfa46;border-radius:13px;box-shadow:0 25px 90px #000b;text-align:center}
+.auth-modal h2,.account-modal h2{font-size:25px;margin:9px 0 5px;color:#f4f0fb}
+.auth-modal>p,.account-modal>p{font-size:12px;color:#9994a2;line-height:1.7;margin:0 0 20px}
+.auth-form{text-align:left;display:flex;flex-direction:column;gap:13px}
+.auth-field{display:flex;flex-direction:column;gap:7px;text-align:left;color:#bcb5cb;font-size:11px}
+.auth-field>span{display:flex;align-items:center;gap:7px;color:#bdb5cb}
+.auth-field input{width:100%;height:45px;padding:0 12px;border:1px solid #ffffff20;border-radius:6px;background:#0b0a10;color:#fff;font:inherit;font-size:13px;outline:none}
+.auth-field input:focus{border-color:#a78bfa;box-shadow:0 0 0 3px #8b5cf620}
+.auth-field input::placeholder{color:#6f6b78}
+.auth-submit{width:100%;min-height:45px;margin-top:4px;border:0;justify-content:center}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-links{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:17px}
+.auth-links button{border:0;background:transparent;color:#c7b7eb;font-size:11px;padding:4px 0}
+.auth-links button:hover{text-decoration:underline;color:#e6dcff}
+.auth-security{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:22px;padding-top:15px;border-top:1px solid var(--line);color:#817b8d;font-size:10px;line-height:1.5}
+.account-email{overflow-wrap:anywhere}
+.account-modal>.auth-field{margin:18px 0 14px}
+.signout-btn{width:100%;height:42px;margin-top:11px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #e58b8b40;border-radius:6px;background:#b83f3f12;color:#e6aaaa;font-size:12px}
+.signout-btn:hover{background:#b83f3f24}
+@media(max-width:620px){
+ .account-top{height:40px;min-width:40px;width:40px;padding:0;gap:0}
+ .account-top span{display:none}
+ .auth-modal,.account-modal{padding:28px 21px;max-height:88dvh}
+ .auth-links{justify-content:center}
+}
