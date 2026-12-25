@@ -52,7 +52,7 @@ function werewolfRoleDescription(role:string){
  };
  return descriptions[role]||"ช่วยกันค้นหาหมาป่าและเอาชีวิตรอด";
 }
-function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreator}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void;isRoomCreator:boolean}){
+function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreator,isSeatedPlayer}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void;isRoomCreator:boolean;isSeatedPlayer:boolean}){
  const [game,setGame]=useState<WerewolfPublicState|null>(null);
  const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[roleRevealed,setRoleRevealed]=useState(false);
@@ -66,17 +66,18 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
   const client=supabase;
   if(!client)return;
   try{
-   const [stateResult,roleResult]=await Promise.all([
-    client.rpc("get_werewolf_state",{p_room_id:roomId}),
-    client.rpc("get_my_werewolf_role",{p_room_id:roomId})
-   ]);
+   const stateRequest=client.rpc("get_werewolf_state",{p_room_id:roomId});
+   const roleRequest=isSeatedPlayer
+    ?client.rpc("get_my_werewolf_role",{p_room_id:roomId})
+    :Promise.resolve({data:null,error:null});
+   const [stateResult,roleResult]=await Promise.all([stateRequest,roleRequest]);
    if(stateResult.error)throw stateResult.error;
-   if(roleResult.error)throw roleResult.error;
+   if(isSeatedPlayer&&roleResult.error)throw roleResult.error;
    setGame(stateResult.data as unknown as WerewolfPublicState);
-   setMyRole(roleResult.data as unknown as WerewolfPrivateRole);
+   setMyRole(isSeatedPlayer?roleResult.data as unknown as WerewolfPrivateRole:null);
   }catch(error){setNotice(error instanceof Error?error.message:"โหลดกระดาน WEREWOLF ไม่สำเร็จ");}
   finally{setLoading(false);}
- },[roomId,setNotice]);
+ },[roomId,setNotice,isSeatedPlayer]);
  useEffect(()=>{
   void refresh();
   const client=supabase;
@@ -234,7 +235,8 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     <div className={stage==="voting"?"active":""}><span>⚖</span><b>โหวต</b></div><i/>
     <div className={stage==="ended"?"active":""}><span>✦</span><b>ประกาศผล</b></div>
    </div>
-   <div className="werewolf-layout">
+   {!isSeatedPlayer&&<section className="machine-spectator-status"><div><span className="micro-label">SYSTEM HOST MONITOR</span><b>คุณกำลังดูเกมในฐานะเครื่องกลาง</b><small>หน้าจอนี้แสดงข้อมูลสาธารณะเท่านั้น ไม่มีบทบาทผู้เล่นหรือปุ่มคำสั่งส่วนตัว</small></div><div className="machine-spectator-stats"><span>สถานะ <b>{phaseName}</b></span><span>ผู้เล่นที่ยังอยู่ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>คะแนนที่ส่ง <b>{game.votes_cast}/{living.length}</b></span>}</div></section>}
+   {isSeatedPlayer&&<div className="werewolf-layout">
     <section className="werewolf-board-panel">
      <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
      <div className="werewolf-player-grid">
@@ -278,7 +280,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
       </div>:stage==="day"?<div className="werewolf-action-content"><p className="action-help">พูดคุยกับเพื่อนในวงตามประกาศกลางเกม เมื่อพร้อมแล้ว Host สามารถเปิดการโหวตได้</p>{myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}</div>:stage==="voting"?<div className="werewolf-action-content"><p className="action-help">เลือกคนที่สงสัย หรือเลือกงดออกเสียง คะแนนที่ต้องส่งมากกว่าเกินครึ่งของผู้ที่ยังมีชีวิต ({voteThreshold} เสียง)</p><div className="target-grid">{living.filter(p=>!p.is_me).map(p=><button key={p.player_id} className={voteTarget===p.player_id?"selected":""} onClick={()=>setVoteTarget(p.player_id)}>{p.nickname}</button>)}</div><button className={"werewolf-pass-action "+(voteTarget==="skip"?"selected":"")} onClick={()=>setVoteTarget("skip")}>งดออกเสียง</button><button className="werewolf-submit-action" disabled={busy||(!voteTarget&&!myRole?.vote_action)} onClick={()=>void callRpc("submit_werewolf_vote",{p_room_id:roomId,p_target_player_id:voteTarget&&voteTarget!=="skip"?voteTarget:null},"ส่งคะแนนแล้ว")}>{myRole?.vote_action?"เปลี่ยนคะแนน":"ยืนยันคะแนน"} <ChevronRight size={16}/></button>{myRole?.vote_action&&<div className="action-submitted">ส่งคะแนนแล้ว · สามารถแก้ไขก่อน Host สรุปได้</div>}</div>:stage==="ended"?<div className="werewolf-ended-summary"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><p>{game.public_state.announcement}</p><button onClick={onLeave}>กลับไปหน้าเลือกเกม</button></div>:<div className="action-waiting">กำลังเตรียมเกม...</div>}
      </section>
     </aside>
-   </div>
+   </div>}
    {stage==="ended"&&Array.isArray(game.public_state.penalties)&&<section className="werewolf-penalty-panel"><div><span className="micro-label">LOSING TEAM CHALLENGE</span><h2>บทลงโทษของฝ่ายแพ้</h2><p>สุ่มแยกให้แต่ละคน อาจได้บทลงโทษซ้ำกัน</p></div><div className="werewolf-penalty-grid">{game.public_state.penalties.map(p=><article key={p.player_id}><b>{p.nickname}</b><span>{p.penalty}</span></article>)}</div></section>}
    <div className="werewolf-bottom-note"><ShieldCheck size={14}/> บทบาทส่วนตัวแสดงเฉพาะบัญชีของคุณ · รหัสห้อง {roomCode}</div>
   </main>}
@@ -670,7 +672,7 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
- if(activeRoomId&&myRoomMember&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice} isRoomCreator={activeRoomData.created_by===userId}/>;
+ if(activeRoomId&&(myRoomMember||activeRoomData?.created_by===userId)&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice} isRoomCreator={activeRoomData.created_by===userId} isSeatedPlayer={Boolean(myRoomMember)}/>;
  if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <header className="room-screen-topbar">
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
