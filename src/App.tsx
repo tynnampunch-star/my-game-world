@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, PointerEvent as ReactPointerEvent, CSSProperties } from "react";
+import type { FormEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
@@ -156,7 +156,7 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
      <section className="werewolf-role-panel">
       <div className="werewolf-panel-head"><div><span className="micro-label">PRIVATE ROLE CARD</span><h2>บทบาทของคุณ</h2></div><span className="lock-label"><LockKeyhole size={13}/> PRIVATE</span></div>
       {!myRole?<div className="werewolf-role-loading">กำลังตรวจสอบบทบาทส่วนตัว...</div>:
-       <button className={"werewolf-role-card "+(roleRevealed?"revealed":"")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{dragStart.current=null;setDragProgress(0);}} style={{"--drag-progress":dragProgress+"px"} as CSSProperties}>
+       <button className={"werewolf-role-card "+(roleRevealed?"revealed":"")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{dragStart.current=null;setDragProgress(0);}} style={{transform:"translateY(-"+(dragProgress*0.3)+"px)"}}>
         {!roleRevealed?<><span className="role-card-seal"><LockKeyhole size={25}/></span><b>ลากการ์ดขึ้นเพื่อเปิด</b><small>YOUR ROLE IS SECRET</small><span className="role-card-hint">อย่าให้ผู้เล่นคนอื่นเห็นหน้าจอของคุณ</span></>:
          <><span className="role-card-seal open"><ShieldCheck size={24}/></span><span className="role-card-team">{myRole.team==="werewolf"?"ฝ่ายหมาป่า":"ฝ่ายชาวบ้าน"}</span><b className="role-card-name">{werewolfRoleName(myRole.role)}</b><small>{werewolfRoleDescription(myRole.role)}</small><span className="role-card-hint">ลากการ์ดลงเพื่อปิดบทบาท</span></>}
        </button>}
