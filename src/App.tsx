@@ -41,9 +41,9 @@ export default function App(){
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
  const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
- const [profile,setProfile]=useState<Profile|null>(null);
+ const [profile,setProfile]=useState<Profile|null>(null),[profileLoaded,setProfileLoaded]=useState(false);
  const [showAuth,setShowAuth]=useState(false),[showAccount,setShowAccount]=useState(false);
- const [authMode,setAuthMode]=useState<AuthMode>("login");
+ const [authMode,setAuthMode]=useState<AuthMode>("signup");
  const [authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authNickname,setAuthNickname]=useState("");
  const [authBusy,setAuthBusy]=useState(false);
  const [audioSettings,setAudioSettings]=useState<AudioSettings>(()=>getAudioSettings());
@@ -76,19 +76,30 @@ export default function App(){
  },[]);
  useEffect(()=>{
   let alive=true;
-  if(!supabase||!userId){setProfile(null);return()=>{alive=false;};}
+  if(!supabase||!userId){setProfile(null);setProfileLoaded(false);return()=>{alive=false;};}
+  setProfileLoaded(false);
   void (async()=>{
    const {data,error}=await supabase.from("profiles").select("nickname,avatar_url").eq("id",userId).maybeSingle();
    if(!alive)return;
-   if(error){setNotice("เข้าสู่ระบบแล้ว แต่โหลดโปรไฟล์ไม่สำเร็จ");return;}
+   if(error){
+    setProfile({nickname:"",avatar_url:null});
+    setProfileLoaded(true);
+    setNotice("โหลดโปรไฟล์สมาชิกไม่สำเร็จ กรุณาลองเข้าสู่ระบบอีกครั้ง");
+    return;
+   }
    if(data){
     const nextProfile=data as Profile;
     setProfile(nextProfile);setNickname(nextProfile.nickname);
-    localStorage.setItem("mwg_nickname",nextProfile.nickname);
+    setDraftName(nextProfile.nickname==="PLAYER"?"":nextProfile.nickname);
+    if(nextProfile.nickname) localStorage.setItem("mwg_nickname",nextProfile.nickname);
    }else{
-    const saved=String(session?.user.user_metadata?.nickname||"PLAYER").slice(0,18);
-    setNickname(saved);
+    const meta=session?.user.user_metadata??{};
+    const suggested=String(meta.nickname||meta.full_name||meta.name||"").slice(0,18);
+    setProfile({nickname:"",avatar_url:String(meta.avatar_url||meta.picture||"")||null});
+    setDraftName(suggested);
+    if(suggested)setNickname(suggested);
    }
+   setProfileLoaded(true);
   })();
   return()=>{alive=false;};
  },[userId]);
@@ -165,12 +176,44 @@ export default function App(){
    setNotice(authErrorMessage(error instanceof Error?error.message:"เกิดข้อผิดพลาด กรุณาลองใหม่"));
   }finally{setAuthBusy(false);}
  }
+ async function signInWithGoogle(){
+  if(!supabase){setNotice("ระบบสมาชิกยังไม่ได้เชื่อมต่อ");return;}
+  setAuthBusy(true);
+  try{
+   const {error}=await supabase.auth.signInWithOAuth({
+    provider:"google",
+    options:{redirectTo:window.location.origin,queryParams:{prompt:"select_account"}}
+   });
+   if(error)throw error;
+  }catch(error){
+   const message=error instanceof Error?error.message:"ไม่สามารถเชื่อมต่อ Google ได้";
+   setNotice(message.toLowerCase().includes("provider")?"Google Sign-In ยังไม่ได้เปิดใช้งานใน Supabase กรุณาตั้งค่า Google Client ID และ Secret ก่อน":authErrorMessage(message));
+   setAuthBusy(false);
+  }
+ }
+ async function saveFirstNickname(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  const clean=draftName.trim();
+  if(clean.length<1||clean.length>18){setNotice("ชื่อผู้เล่นต้องมี 1–18 ตัวอักษร");return;}
+  if(!supabase||!userId){setNotice("ไม่พบข้อมูลบัญชี กรุณาเข้าสู่ระบบใหม่");return;}
+  setAuthBusy(true);
+  try{
+   const meta=session?.user.user_metadata??{};
+   const avatar=String(meta.avatar_url||meta.picture||profile?.avatar_url||"")||null;
+   const {data,error}=await supabase.from("profiles").update({nickname:clean,avatar_url:avatar,updated_at:new Date().toISOString()}).eq("id",userId).select("nickname,avatar_url").maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error("ไม่พบโปรไฟล์สมาชิก กรุณาออกจากระบบแล้วลองใหม่");
+   setProfile(data as Profile);setNickname(clean);localStorage.setItem("mwg_nickname",clean);
+   playSuccess();setNotice("ตั้งชื่อผู้เล่นเรียบร้อยแล้ว ยินดีต้อนรับ!");
+  }catch(error){setNotice("บันทึกชื่อผู้เล่นไม่สำเร็จ: "+(error instanceof Error?error.message:"กรุณาลองใหม่"));}
+  finally{setAuthBusy(false);}
+ }
  async function signOut(){
   if(!supabase)return;
   const {error}=await supabase.auth.signOut();
   setShowAccount(false);
   if(error)setNotice("ออกจากระบบไม่สำเร็จ: "+error.message);
-  else{setProfile(null);playSuccess();setNotice("ออกจากระบบแล้ว");}
+  else{setProfile(null);setProfileLoaded(false);setAuthMode("login");playSuccess();setNotice("ออกจากระบบแล้ว");}
  }
  function openAuth(mode:AuthMode){setAuthMode(mode);setAuthPassword("");setShowAuth(true);setShowAccount(false);playWhoosh();}
  function refreshAudioSettings(){setAudioSettings(getAudioSettings());}
