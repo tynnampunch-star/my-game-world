@@ -89,9 +89,11 @@ export default function App(){
    }
    if(data){
     const nextProfile=data as Profile;
+    const meta=session?.user.user_metadata??{};
+    const suggested=String(meta.full_name||meta.name||meta.nickname||"").slice(0,18);
     setProfile(nextProfile);setNickname(nextProfile.nickname);
-    setDraftName(nextProfile.nickname==="PLAYER"?"":nextProfile.nickname);
-    if(nextProfile.nickname) localStorage.setItem("mwg_nickname",nextProfile.nickname);
+    setDraftName(nextProfile.nickname==="PLAYER"?suggested:nextProfile.nickname);
+    if(nextProfile.nickname&&nextProfile.nickname!=="PLAYER") localStorage.setItem("mwg_nickname",nextProfile.nickname);
    }else{
     const meta=session?.user.user_metadata??{};
     const suggested=String(meta.nickname||meta.full_name||meta.name||"").slice(0,18);
