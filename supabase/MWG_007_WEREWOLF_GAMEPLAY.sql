@@ -364,6 +364,8 @@ declare
   v_witch record;
   v_victim uuid;
   v_frame uuid;
+  v_targets uuid[];
+  v_role_name text;
   v_guard_target uuid;
   v_heal uuid;
   v_poison uuid;
@@ -405,24 +407,20 @@ begin
   for v_id in
     select wr.player_id from private.werewolf_roles wr
     join public.players p on p.id=wr.player_id
-    where wr.room_id=p_room_id and wr.is_alive and p.is_bot and wr.role in ('seer','bodyguard','witch')
+    where wr.room_id=p_room_id and wr.is_alive and p.is_bot and wr.role in ('seer','bodyguard')
   loop
-    select wr.role into v_scan from private.werewolf_roles wr where wr.room_id=p_room_id and wr.player_id=v_id;
-    if v_scan.role='seer' and not exists(select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and actor_player_id=v_id) then
-      select array_agg(x.player_id) into v_scan
+    select wr.role into v_role_name from private.werewolf_roles wr where wr.room_id=p_room_id and wr.player_id=v_id;
+    if v_role_name='seer' and not exists(select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and actor_player_id=v_id) then
+      select array_agg(x.player_id) into v_targets
       from (select wr.player_id from private.werewolf_roles wr where wr.room_id=p_room_id and wr.is_alive and wr.player_id<>v_id order by random() limit 2) x;
-      if coalesce(array_length((select array_agg(value::uuid) from jsonb_array_elements_text('[]'::jsonb)),1),0)=0 then null; end if;
-      insert into private.werewolf_actions(room_id,day_number,phase,actor_player_id,action_type,target_player_id,secondary_target_player_id)
-      select p_room_id,v_day,'night',v_id,'seer_scan',(v_scan->>0)::uuid,(v_scan->>1)::uuid;
-    elsif v_scan.role='bodyguard' and not exists(select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and actor_player_id=v_id) then
+      if coalesce(array_length(v_targets,1),0)=2 then
+        insert into private.werewolf_actions(room_id,day_number,phase,actor_player_id,action_type,target_player_id,secondary_target_player_id)
+        values(p_room_id,v_day,'night',v_id,'seer_scan',v_targets[1],v_targets[2]);
+      end if;
+    elsif v_role_name='bodyguard' and not exists(select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and actor_player_id=v_id) then
       select wr.player_id into v_victim from private.werewolf_roles wr where wr.room_id=p_room_id and wr.is_alive and wr.player_id<>v_id order by random() limit 1;
       insert into private.werewolf_actions(room_id,day_number,phase,actor_player_id,action_type,target_player_id)
       values(p_room_id,v_day,'night',v_id,'bodyguard_protect',v_victim);
-    elsif v_scan.role='witch' and not exists(select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and actor_player_id=v_id) then
-      select wr.player_id into v_victim from private.werewolf_roles wr where wr.room_id=p_room_id and wr.is_alive and wr.role<>'werewolf' order by random() limit 1;
-      insert into private.werewolf_actions(room_id,day_number,phase,actor_player_id,action_type,target_player_id)
-      values(p_room_id,v_day,'night','__WITCH_PLAYER__'::uuid,'witch_pass',null)
-      on conflict do nothing;
     end if;
   end loop;
 
@@ -491,7 +489,7 @@ begin
   if v_seer.actor_player_id is not null then
     select jsonb_build_object('players',jsonb_agg(jsonb_build_object(
       'nickname',p.nickname,
-      'result',case when wa.target_player_id=(select (public_state->>'framed_player_id')::uuid from public.game_sessions where room_id=p_room_id) then 'มีพิรุธ: ถูกใส่ร้าย'
+      'result',case when p.id=v_frame then 'มีพิรุธ: ถูกใส่ร้าย'
                     when wr.team='werewolf' then 'ฝ่ายหมาป่า' else 'ฝ่ายชาวบ้าน' end
     ))) into v_scan
     from private.werewolf_actions wa
