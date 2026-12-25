@@ -52,7 +52,7 @@ function werewolfRoleDescription(role:string){
  };
  return descriptions[role]||"ช่วยกันค้นหาหมาป่าและเอาชีวิตรอด";
 }
-function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roomId:string;roomCode:string;isHost:boolean;onLeave:()=>void;notice:string;setNotice:(s:string)=>void}){
+function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void}){
  const [game,setGame]=useState<WerewolfPublicState|null>(null);
  const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[roleRevealed,setRoleRevealed]=useState(false);
@@ -85,7 +85,7 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
    .on("postgres_changes",{event:"*",schema:"public",table:"game_sessions",filter:"room_id=eq."+roomId},()=>{void refresh();})
    .on("postgres_changes",{event:"*",schema:"public",table:"werewolf_player_public",filter:"room_id=eq."+roomId},()=>{void refresh();})
    .subscribe();
-  const timer=window.setInterval(()=>{void refresh();},3000);
+  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:roomId}).then(()=>void refresh()).catch(()=>void refresh());},3000);
   return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[roomId,refresh]);
  useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");},[roomId]);
@@ -173,9 +173,7 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
      <div className="machine-console-message"><span className="machine-console-kicker">ประกาศจากเครื่องกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b></div>
      <div className="machine-console-stats"><span>ผู้เล่นเหลือ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>ลงคะแนน <b>{game.votes_cast}/{living.length}</b></span>}</div>
     </div>
-    {isHost&&stage==="night"&&<div className="machine-host-controls"><span>HOST CONTROL · ตรวจสอบว่าผู้เล่นส่งคำสั่งลับครบแล้ว</span><button className="machine-command-button" disabled={busy} onClick={()=>void callRpc("resolve_werewolf_night",{p_room_id:roomId},"ประกาศผลคืนเมื่อคืนแล้ว")}>สรุปกลางคืน / เปิดฉากเช้า <ChevronRight size={16}/></button></div>}
-    {isHost&&stage==="day"&&<div className="machine-host-controls"><span>HOST CONTROL · เมื่อทุกคนอภิปรายเสร็จแล้ว</span><button className="machine-command-button" disabled={busy} onClick={()=>void callRpc("open_werewolf_voting",{p_room_id:roomId},"เปิดช่วงลงคะแนนแล้ว")}>เปิดช่วงลงคะแนน <ChevronRight size={16}/></button></div>}
-    {isHost&&stage==="voting"&&<div className="machine-host-controls"><span>HOST CONTROL · ต้องได้รับคะแนนมากกว่าครึ่งหนึ่งของผู้เล่นที่ยังมีชีวิต ({voteThreshold} เสียง)</span><button className="machine-command-button" disabled={busy||game.votes_cast<voteThreshold} onClick={()=>void callRpc("resolve_werewolf_vote",{p_room_id:roomId},"สรุปผลการโหวตแล้ว")}>สรุปผลโหวต <ChevronRight size={16}/></button></div>}
+    {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รอคำสั่งลับ 30 วินาที แล้วสรุปผลกลางคืน":stage==="day"?"เปิดช่วงอภิปราย 45 วินาที แล้วเข้าสู่การโหวต":"ปิดผลโหวตเมื่อมีเสียงเกินครึ่ง หรือหมดเวลา 30 วินาที"}</small></div><span>ACTIVE</span></div>}
     {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
    </section>
    <div className="werewolf-layout">
@@ -363,7 +361,7 @@ export default function App(){
    .on("postgres_changes",{event:"*",schema:"public",table:"game_rooms",filter:"id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .on("postgres_changes",{event:"*",schema:"public",table:"room_players",filter:"room_id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .subscribe();
-  const timer=window.setInterval(()=>{void refreshRoom(activeRoomId);},4000);
+  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:activeRoomId}).then(()=>void refreshRoom(activeRoomId)).catch(()=>void refreshRoom(activeRoomId));},3000);
   return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[activeRoomId,refreshRoom]);
  useEffect(()=>{
@@ -447,14 +445,7 @@ export default function App(){
   }catch(error){setNotice(error instanceof Error?error.message:"นำบอทออกไม่สำเร็จ");}
   finally{setRoomBusy(false);}
  }
- async function startRoomGame(){
-  if(!supabase||!activeRoomId)return;
-  setRoomBusy(true);
-  const {error}=await supabase.rpc("start_game_room",{p_room_id:activeRoomId});
-  if(error)setNotice(error.message);else{playSuccess();setNotice("เริ่มเกมแล้ว กำลังเปิดกระดานเกม");void refreshRoom(activeRoomId);}
-  setRoomBusy(false);
- }
- async function leaveRoom(){
+  async function leaveRoom(){
   if(supabase&&activeRoomId){setRoomBusy(true);const {error}=await supabase.rpc("leave_game_room",{p_room_id:activeRoomId});if(error)setNotice(error.message);setRoomBusy(false);}
   setActiveRoomId(null);setActiveRoomData(null);setRoomCode("");
   window.history.replaceState({}, "", window.location.pathname);
@@ -554,11 +545,9 @@ export default function App(){
 
  const selectedGame=games.find(g=>g.id===selectedGameSlug)||fallbackGames[0];
  const myRoomMember=activeRoomData?.players.find(p=>p.player_id===currentPlayerId);
- const isRoomHost=Boolean(activeRoomData&&myRoomMember&&activeRoomData.host_player_id===myRoomMember.player_id);
  const roomReadyCount=activeRoomData?.players.filter(p=>p.is_ready).length??0;
  const roomPlayerCount=activeRoomData?.players.length??0;
  const roomBotCount=activeRoomData?.players.filter(p=>p.player?.is_bot).length??0;
- const roomAllReady=Boolean(activeRoomData&&roomPlayerCount>=activeRoomData.game.min_players&&roomReadyCount===roomPlayerCount);
  const requiresNickname=Boolean(session&&profileLoaded&&(!profile?.nickname||profile.nickname.trim()===""||profile.nickname==="PLAYER"));
  const authGateShell=<div className={["app-shell","auth-gate-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
@@ -609,7 +598,7 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
- if(activeRoomId&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} isHost={isRoomHost} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
+ if(activeRoomId&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
  if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <header className="room-screen-topbar">
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
@@ -634,26 +623,27 @@ export default function App(){
     <div className="room-lobby-columns">
      <section className="room-players-panel">
       <div className="room-panel-heading"><div><span className="micro-label">PLAYERS IN ROOM</span><h2>สมาชิกในห้อง</h2></div><span className="room-player-count">{roomPlayerCount} / {activeRoomData.max_players}</span></div>
+      <div className="room-machine-owner-card"><span className="machine-owner-emblem">✦</span><div><b>เครื่องกลาง</b><small>SYSTEM HOST · ไม่ใช่ผู้เล่น · ไม่กินที่นั่ง</small></div><span className="machine-owner-live"><i/> จัดการอัตโนมัติ</span></div>
       <div className="room-player-grid">
        {activeRoomData.players.map((member,index)=><article className={"room-player-card "+(member.is_ready?"is-ready":"")} key={member.id}>
         <div className="room-player-avatar">{(member.player?.nickname||"?").slice(0,1).toUpperCase()}</div>
         <div className="room-player-meta"><b>{member.player?.nickname||"ผู้เล่น"}</b><span>PLAYER {String(member.seat_no??index+1).padStart(2,"0")}</span></div>
-        <div className="room-player-badges">{member.player_id===activeRoomData.host_player_id&&<span className="host-pill">HOST</span>}{member.player?.is_bot&&<span className="bot-pill">BOT</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
+        <div className="room-player-badges">{member.player?.is_bot&&<span className="bot-pill">BOT</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
        </article>)}
        {Array.from({length:Math.max(0,activeRoomData.max_players-roomPlayerCount)}).map((_,index)=><article className="room-player-card room-empty-slot" key={"empty-"+index}><div className="room-player-avatar"><Users size={17}/></div><div className="room-player-meta"><b>รอผู้เล่นเข้าร่วม</b><span>OPEN SEAT</span></div><span className="empty-seat-dot"/></article>)}
       </div>
      </section>
      <aside className="room-control-panel">
       <div className="micro-label">ROOM CONTROL</div>
-      <h2>{isRoomHost?"คุณเป็น Host":"ยินดีต้อนรับ"}</h2>
-      <p>{isRoomHost?"คุณสามารถเริ่มเกมได้เมื่อผู้เล่นครบขั้นต่ำและทุกคนกดพร้อม": "กดพร้อมเมื่อคุณพร้อมเล่น Host จะเริ่มเกมเมื่อครบเงื่อนไข"}</p>
+      <h2>เครื่องกลางดูแลห้องนี้</h2>
+      <p>ไม่มีผู้เล่นคนใดเป็น Host เครื่องกลางจะเริ่มเกมเองเมื่อมีผู้เล่นครบขั้นต่ำและทุกคนกดพร้อม</p>
       <div className="room-progress-stats"><div><span>จำนวนผู้เล่น</span><b>{roomPlayerCount} / {activeRoomData.game.min_players} ขั้นต่ำ</b></div><div className="room-progress-track"><i style={{width:Math.min(100,roomPlayerCount/activeRoomData.game.min_players*100)+"%"}}/></div><div><span>ผู้เล่นที่พร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div>{roomBotCount>0&&<div className="room-bot-summary"><span>บอททดสอบ</span><b>{roomBotCount} ตัว</b></div>}</div>
       {activeRoomData.status==="waiting"&&<>
-       {isRoomHost&&<div className="room-bot-tools"><div className="room-bot-tools-title"><span className="micro-label">TEST PLAYERS</span><span>{roomBotCount} / {activeRoomData.max_players} BOT</span></div><button className="room-bot-fill-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void fillRoomWithBots()}><Users size={16}/> เติมบอทให้เต็มห้อง</button><button className="room-bot-remove-button" disabled={roomBusy||roomBotCount===0} onClick={()=>void removeRoomBots()}>นำบอทออกทั้งหมด</button><p>บอทจะเข้ามาแทนที่นั่งว่างและกดพร้อมให้อัตโนมัติ</p></div>}
+       {myRoomMember&&<div className="room-bot-tools"><div className="room-bot-tools-title"><span className="micro-label">TEST PLAYERS</span><span>{roomBotCount} / {activeRoomData.max_players} BOT</span></div><button className="room-bot-fill-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void fillRoomWithBots()}><Users size={16}/> เติมบอทให้เต็มห้อง</button><button className="room-bot-remove-button" disabled={roomBusy||roomBotCount===0} onClick={()=>void removeRoomBots()}>นำบอทออกทั้งหมด</button><p>บอทจะเข้ามาแทนที่นั่งว่างและกดพร้อมให้อัตโนมัติ</p></div>}
       
        <button className={"room-ready-button "+(myRoomMember?.is_ready?"ready":"")} disabled={roomBusy||!myRoomMember} onClick={()=>void setMyReady(!myRoomMember?.is_ready)}>{myRoomMember?.is_ready?"ยกเลิกสถานะพร้อม":"ฉันพร้อมแล้ว"} <ChevronRight size={17}/></button>
-       {isRoomHost?<button className="room-start-button" disabled={roomBusy||!roomAllReady} onClick={()=>void startRoomGame()}><Gamepad2 size={17}/> เริ่มเกม</button>:<div className="room-host-hint"><ShieldCheck size={15}/> รอ Host กดเริ่มเกม</div>}
-       {!roomAllReady&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน และทุกคนต้องกดพร้อม</div>}
+       <div className="room-host-hint"><ShieldCheck size={15}/>{roomPlayerCount<activeRoomData.game.min_players?"เครื่องกลางกำลังรอผู้เล่นให้ครบขั้นต่ำ":roomReadyCount<roomPlayerCount?"เครื่องกลางกำลังรอผู้เล่นทุกคนกดพร้อม":"ทุกคนพร้อมแล้ว เครื่องกลางกำลังเริ่มเกม"}</div>
+       {roomPlayerCount<activeRoomData.game.min_players&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน</div>}
       </>}
       {activeRoomData.status==="playing"&&<div className="room-started-note"><Sparkles size={19}/><b>ห้องเริ่มแล้ว</b><span>ระบบหน้าการเล่นจริงของเกมนี้ยังอยู่ระหว่างการพัฒนา</span></div>}
       {activeRoomData.status==="closed"&&<div className="room-started-note"><b>ห้องนี้ปิดแล้ว</b><span>Host ออกจากห้องหรือปิดห้องไปแล้ว</span></div>}
@@ -708,7 +698,7 @@ export default function App(){
    <div className="create-game-summary"><img src={selectedGameSlug==="werewolf"?"/images/werewolf-cover.svg":"/images/cs-files-cover.svg"} alt=""/><div><b>{selectedGame.title}</b><span>{selectedGameSlug==="werewolf"?"เกมปาร์ตี้จับโกหก":"เกมสืบสวนคดีปริศนา"}</span></div></div>
    <div className="create-room-label"><span>จำนวนผู้เล่นสูงสุด</span><b>{selectedGameSlug==="cs-files"?"4 คน":maxPlayersChoice+" คน"}</b></div>
    {selectedGameSlug==="werewolf"?<div className="player-count-options">{[5,6,7,8,9,10,11,12].map(count=><button type="button" key={count} className={maxPlayersChoice===count?"selected":""} onClick={()=>setMaxPlayersChoice(count)}>{count}</button>)}</div>:<div className="fixed-player-count"><Users size={16}/> C.S. FILES กำหนดผู้เล่น 4 คนต่อห้อง</div>}
-   <div className="create-room-rules"><ShieldCheck size={15}/> ผู้สร้างห้องจะเป็น Host และถูกตั้งเป็นพร้อมให้อัตโนมัติ</div>
+   <div className="create-room-rules"><ShieldCheck size={15}/> เครื่องกลางเป็นเจ้าของห้อง ผู้สร้างเข้าร่วมเป็นผู้เล่นปกติ และต้องกดพร้อมก่อนเริ่มเกมอัตโนมัติ</div>
    <button className="primary-btn create-room-submit" disabled={roomBusy} onClick={()=>void createRoom()}>{roomBusy?"กำลังสร้างห้อง...":"สร้างห้องและรับรหัสเชิญ"} <ChevronRight size={17}/></button>
   </div></div>}
   {showAuth&&<div className="modal-backdrop" onClick={()=>{if(!authBusy)setShowAuth(false);}}><div className="auth-modal" onClick={e=>e.stopPropagation()}>
