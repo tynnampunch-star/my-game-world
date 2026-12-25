@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
   Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2,
-  UserRound, LogOut, Mail, LockKeyhole, ShieldCheck, KeyRound
+  UserRound, LogOut, Mail, LockKeyhole, ShieldCheck
 } from "lucide-react";
 import { isSupabaseConfigured, loadPublishedGames, supabase, type Game } from "./lib/supabase";
 
@@ -170,7 +170,7 @@ export default function App(){
    <nav className={mobileMenu?"nav-links open":"nav-links"}><a className="active" href="#home" onClick={()=>setMobileMenu(false)}>หน้าหลัก</a><a href="#games" onClick={()=>setMobileMenu(false)}>เกมทั้งหมด</a><a href="#recent" onClick={()=>setMobileMenu(false)}>เล่นล่าสุด</a><a href="#about" onClick={()=>setMobileMenu(false)}>เกี่ยวกับเรา</a></nav>
    <div className="top-actions">
     <button className="fullscreen-toggle" type="button" onClick={toggleFullscreen} aria-label={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"} aria-pressed={isFullscreen||isImmersive} title={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"}>{isFullscreen||isImmersive?<Minimize2 size={17}/>:<Maximize2 size={17}/>}<span>{isFullscreen||isImmersive?"ออกเต็มจอ":"เต็มจอ"}</span></button>
-    <button className="account-top" type="button" onClick={()=>session?setShowAccount(true):openAuth("login")}><UserRound size={16}/><span>{session?nickname:"สมาชิก"}</span></button>
+    <button className="account-top" type="button" disabled={!authReady} onClick={()=>{if(session){setDraftName(nickname);setShowAccount(true);}else openAuth("login");}}><UserRound size={16}/><span>{!authReady?"...":session?(profile?.nickname||nickname):"สมาชิก"}</span></button>
     <button className="join-top" onClick={()=>setShowJoin(true)}>เข้าร่วมห้อง <ArrowUpRight size={15}/></button>
     <button className="mobile-toggle" aria-label="เปิดเมนู" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
    </div>
@@ -210,8 +210,8 @@ export default function App(){
   {showAccount&&session&&<div className="modal-backdrop" onClick={()=>setShowAccount(false)}><div className="account-modal" onClick={e=>e.stopPropagation()}>
    <button className="modal-close" onClick={()=>setShowAccount(false)}><X/></button>
    <div className="modal-icon"><ShieldCheck size={26}/></div><div className="eyebrow">MEMBER PROFILE</div><h2>บัญชีสมาชิก</h2><p className="account-email">{session.user.email}</p>
-   <label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input value={draftName||nickname} maxLength={18} onChange={e=>setDraftName(e.target.value)} /></label>
-   <button className="primary-btn auth-submit" onClick={()=>{if(!draftName.trim())setDraftName(nickname);void saveName();}}><ShieldCheck size={16}/> บันทึกโปรไฟล์</button>
+   <label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input value={draftName} maxLength={18} onChange={e=>setDraftName(e.target.value)} /></label>
+   <button className="primary-btn auth-submit" onClick={()=>void saveName()}><ShieldCheck size={16}/> บันทึกโปรไฟล์</button>
    <button className="signout-btn" onClick={signOut}><LogOut size={16}/> ออกจากระบบ</button>
   </div></div>}
   {!authReady&&<div className="auth-loading" aria-hidden="true"/>}
