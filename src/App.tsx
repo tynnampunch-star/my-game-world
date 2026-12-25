@@ -101,7 +101,6 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
  },[roomId,refresh]);
  useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");setSituationChoice(null);},[roomId]);
  useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
- useEffect(()=>{setSituationChoice(null);},[day,stage]);
  const players=game?.players??[];
  const living=players.filter(p=>p.is_alive);
  const framed=players.find(p=>p.player_id===game?.public_state?.framed_player_id);
@@ -115,6 +114,20 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
  const voteThreshold=Math.floor(living.length/2)+1;
  const phaseName=stage==="night"?"กลางคืน":stage==="day"?"กลางวัน":stage==="voting"?"ช่วงลงคะแนน":stage==="ended"?"จบเกม":"เตรียมเกม";
  const phaseInstruction=stage==="night"?"ผู้เล่นที่มีพลังพิเศษเลือกใช้ความสามารถอย่างลับ ๆ":stage==="day"?"อภิปรายเหตุการณ์เมื่อคืน และเตรียมลงคะแนน":stage==="voting"?"เลือกผู้เล่นที่สงสัยว่าเป็นหมาป่า หรือเลือกงดออกเสียง":stage==="ended"?"ประกาศผลผู้ชนะและบทลงโทษของฝ่ายที่แพ้":"กำลังโหลดสถานะเกม";
+ useEffect(()=>{setSituationChoice(null);},[day,stage]);
+ const phaseDuration=stage==="night"?30:stage==="day"?45:stage==="voting"?30:0;
+ const phaseStartedAt=game?.phase_updated_at?Date.parse(game.phase_updated_at):clockNow;
+ const secondsLeft=phaseDuration?Math.max(0,phaseDuration-Math.floor(Math.max(0,clockNow-phaseStartedAt)/1000)):0;
+ const timerLabel=String(Math.floor(secondsLeft/60)).padStart(2,"0")+":"+String(secondsLeft%60).padStart(2,"0");
+ const situationSeed=[...roomId].reduce((sum,char)=>sum+char.charCodeAt(0),day*13);
+ const situation=werewolfSituationPrompts[situationSeed%werewolfSituationPrompts.length];
+ const machineSteps=stage==="night"
+  ?["หมาป่า · โจมตีหรือใส่ร้าย","ผู้ทำนาย · เลือกตรวจ 2 คน","บอดี้การ์ด · เลือกปกป้อง","แม่มด · รักษาหรือใช้พิษ","เครื่องกลาง · สรุปคืน"]
+  :stage==="day"
+  ?["เครื่องกลาง · ประกาศผลเมื่อคืน","ชาวบ้าน · อภิปราย 45 วินาที","เครื่องกลาง · เปิดลงคะแนน"]
+  :stage==="voting"
+  ?["ผู้เล่น · ส่งคะแนนหรืองดออกเสียง","เครื่องกลาง · ตรวจเสียงเกินครึ่ง","เครื่องกลาง · สรุปผลโหวต"]
+  :["เครื่องกลาง · ประกาศผู้ชนะ","เครื่องกลาง · สุ่มบทลงโทษฝ่ายแพ้"];
  const phaseDuration=stage==="night"?30:stage==="day"?45:stage==="voting"?30:0;
  const phaseStartedAt=game?.phase_updated_at?Date.parse(game.phase_updated_at):clockNow;
  const secondsLeft=phaseDuration?Math.max(0,phaseDuration-Math.floor(Math.max(0,clockNow-phaseStartedAt)/1000)):0;
@@ -165,10 +178,15 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     <div className={"werewolf-phase-chip "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚑":"★"}</span><b>{phaseName}</b><small>{living.length} คนยังมีชีวิต</small></div>
    </section>
    <section className="werewolf-announcement"><span className="announcement-icon"><Sparkles size={18}/></span><div><span className="micro-label">ประกาศจากกระดานกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b>{framed&&stage!=="night"&&<small>ผู้ถูกใส่ร้าย: {framed.nickname}</small>}</div></section>
+   {stage==="night"&&<section className="werewolf-situation-panel">
+    <div className="situation-symbol">✦</div>
+    <div className="situation-copy"><span className="micro-label">RANDOM VILLAGE MOMENT · สีสันประจำคืน</span><b>{situation.title}</b><small>เลือกคำตอบเพื่อสร้างบรรยากาศเท่านั้น ไม่มีผลต่อบทบาท ความสามารถ หรือคะแนน</small></div>
+    {isSeatedPlayer&&<div className="situation-choices">{situation.choices.map((choice,index)=><button type="button" key={choice} className={situationChoice===index?"selected":""} aria-pressed={situationChoice===index} onClick={()=>setSituationChoice(index)}><span>{index+1}</span>{choice}</button>)}</div>}
+   </section>}
    {isRoomCreator&&<section className={"central-machine-panel " + stage}>
     <div className="central-machine-header">
      <div><span className="machine-eyebrow">AUTOMATED GAME MASTER · 2D CENTRAL BOARD</span><h2>เครื่องกลาง</h2><p>กระดานควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</p></div>
-     <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")}</small></div>
+     <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")} · {timerLabel}</small></div>
     </div>
     <div className={"central-machine-scene "+stage} aria-label="กระดานเครื่องกลางแสดงผู้เล่นรอบโต๊ะ">
      <img className="machine-scene-art" src={stage==="day"?"/images/werewolf-day.svg":"/images/werewolf-night.svg"} alt="" aria-hidden="true"/>
@@ -203,10 +221,12 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     </div>
     <div className="machine-console">
      <div className="machine-console-message"><span className="machine-console-kicker">ประกาศจากเครื่องกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b></div>
-     <div className="machine-console-stats"><span>ผู้เล่นเหลือ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>ลงคะแนน <b>{game.votes_cast}/{living.length}</b></span>}</div>
+     <div className="machine-console-stats"><span>ผู้เล่นเหลือ <b>{living.length}/{players.length}</b></span><span>หมาป่า <b>{game.public_state.wolf_count??(players.length>=10?3:players.length>=7?2:1)}</b></span>{stage==="voting"&&<span>ลงคะแนน <b>{game.votes_cast}/{living.length}</b></span>}</div>
     </div>
-    {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รอคำสั่งลับ 30 วินาที แล้วสรุปผลกลางคืน":stage==="day"?"เปิดช่วงอภิปราย 45 วินาที แล้วเข้าสู่การโหวต":"ปิดผลโหวตเมื่อมีเสียงเกินครึ่ง หรือหมดเวลา 30 วินาที"}</small></div><span>ACTIVE</span></div>}
-    {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
+    <div className="machine-role-flow"><div className="machine-flow-head"><span className="micro-label">GAME MASTER SEQUENCE</span><b>{stage==="night"?"ลำดับปฏิบัติการกลางคืน":stage==="day"?"ลำดับช่วงกลางวัน":stage==="voting"?"ลำดับการลงคะแนน":"สรุปผลเกม"}</b></div><div className="machine-flow-steps">{machineSteps.map((step,index)=><div key={step} className={"machine-flow-step "+(index===machineSteps.length-1?"final":"")}><span>{String(index+1).padStart(2,"0")}</span><b>{step}</b></div>)}</div></div>
+    {stage==="night"&&<div className="machine-situation-summary"><span>✦ เหตุการณ์ประจำคืน</span><b>{situation.title}</b><small>ตัวเลือกทั้ง 4 ข้อเป็นเพียงสีสัน ไม่มีผลต่อกติกา</small></div>}
+    {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รับคำสั่งลับ · สรุปคืนเมื่อครบ 30 วินาที":stage==="day"?"อภิปราย 45 วินาที · จากนั้นเข้าสู่ช่วงลงคะแนน":"รอเสียงเกินครึ่ง · หมดเวลา 30 วินาทีแล้วสรุปผล"} · เหลือ {timerLabel}</small></div><span>ACTIVE</span></div>}
+    {stage==="ended"&&<><div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>{Array.isArray(game.public_state.penalties)&&<div className="machine-penalty-grid">{game.public_state.penalties.map(p=><div key={p.player_id}><b>{p.nickname}</b><span>{p.penalty}</span></div>)}</div>}</>}
    </section>}
    {isSeatedPlayer&&<div className="werewolf-layout">
     <section className="werewolf-board-panel">
@@ -232,7 +252,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
       {roleRevealed&&myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}
      </section>
      <section className="werewolf-action-panel">
-      <div className="werewolf-panel-head"><div><span className="micro-label">YOUR ACTION</span><h2>{phaseName}</h2></div><span className="action-lock"><ShieldCheck size={13}/> SECURE</span></div>
+      <div className="werewolf-panel-head"><div><span className="micro-label">YOUR ACTION</span><h2>{phaseName}</h2></div><span className="action-lock"><ShieldCheck size={13}/> SECURE · {timerLabel}</span></div>
       {!isAlive?<div className="werewolf-dead-message"><Ghost size={20}/> คุณเสียชีวิตแล้ว สามารถดูการดำเนินเกมได้ แต่ใช้ความสามารถหรือโหวตไม่ได้</div>:
       stage==="night"?<div className="werewolf-action-content">
        {!roleRevealed?<div className="action-waiting"><LockKeyhole size={17}/> ลากการ์ดบทบาทขึ้นเพื่อเปิดดู และปลดล็อกความสามารถของคุณ</div>:<>
