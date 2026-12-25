@@ -35,6 +35,163 @@ function authErrorMessage(message:string){
  if(value.includes("rate limit")) return "มีการขอรหัสหรือส่งอีเมลบ่อยเกินไป กรุณาลองใหม่ภายหลัง";
  return message;
 }
+type WerewolfPublicPlayer={player_id:string;nickname:string;seat_no:number;is_bot:boolean;is_alive:boolean;is_injured:boolean;is_me:boolean;is_host:boolean};
+type WerewolfPublicState={phase:string;public_state:{stage?:string;day_number?:number;announcement?:string;framed_player_id?:string|null;winner?:string|null;penalties?:{player_id:string;nickname:string;penalty:string}[];wolf_count?:number};players:WerewolfPublicPlayer[];votes_cast:number};
+type WerewolfPrivateRole={role:string;team:string;is_alive:boolean;is_injured:boolean;is_wolf_leader:boolean;witch_heal_used:boolean;witch_poison_used:boolean;seer_result:{players:{nickname:string;result:string}[]} | null;night_action:{action_type:string;target_player_id:string|null;secondary_target_player_id:string|null}|null;vote_action:{action_type:string;target_player_id:string|null}|null;wolf_teammates:string[]};
+function werewolfRoleName(role:string){
+ const names:Record<string,string>={werewolf:"หมาป่า",seer:"ผู้ทำนาย",bodyguard:"บอดี้การ์ด",witch:"แม่มด",villager:"ชาวบ้าน"};
+ return names[role]||"ผู้เล่น";
+}
+function werewolfRoleDescription(role:string){
+ const descriptions:Record<string,string>={
+  werewolf:"กลางคืนตัวแทนหมาป่าเลือกได้เพียง 1 อย่าง: โจมตีผู้เล่นหนึ่งคน หรือใส่ร้ายผู้เล่นหนึ่งคน",
+  seer:"ทุกคืนเลือกผู้เล่น 2 คนที่แตกต่างกัน ห้ามเลือกตัวเอง แล้วตรวจสอบฝ่ายของทั้งคู่ ผลตรวจเห็นเฉพาะคุณ",
+  bodyguard:"ทุกคืนเลือกผู้เล่นหนึ่งคนเพื่อปกป้อง หากต้องรับการโจมตีครั้งแรก ไม่ว่าจะถูกโจมตีเองหรือปกป้องคนอื่น คุณจะบาดเจ็บสาหัสแต่รอดชีวิต",
+  witch:"มียารักษา 1 ขวด และยาพิษ 1 ขวด ใช้แต่ละขวดได้ครั้งเดียว จะใช้ทั้งสองอย่างหรือเก็บไว้ก็ได้",
+  villager:"คุณไม่มีพลังพิเศษ ใช้การพูดคุย สังเกต และโหวตเพื่อค้นหาหมาป่า"
+ };
+ return descriptions[role]||"ช่วยกันค้นหาหมาป่าและเอาชีวิตรอด";
+}
+function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roomId:string;roomCode:string;isHost:boolean;onLeave:()=>void;notice:string;setNotice:(s:string)=>void}){
+ const [game,setGame]=useState<WerewolfPublicState|null>(null);
+ const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[roleRevealed,setRoleRevealed]=useState(false);
+ const [wolfAction,setWolfAction]=useState<"wolf_attack"|"wolf_frame">("wolf_attack");
+ const [targetOne,setTargetOne]=useState(""),[targetTwo,setTargetTwo]=useState("");
+ const [healTarget,setHealTarget]=useState(""),[poisonTarget,setPoisonTarget]=useState("");
+ const [voteTarget,setVoteTarget]=useState("");
+ const [dragProgress,setDragProgress]=useState(0);
+ const dragStart=useRef<number|null>(null);
+ const refresh=useCallback(async()=>{
+  const client=supabase;
+  if(!client)return;
+  try{
+   const [stateResult,roleResult]=await Promise.all([
+    client.rpc("get_werewolf_state",{p_room_id:roomId}),
+    client.rpc("get_my_werewolf_role",{p_room_id:roomId})
+   ]);
+   if(stateResult.error)throw stateResult.error;
+   if(roleResult.error)throw roleResult.error;
+   setGame(stateResult.data as unknown as WerewolfPublicState);
+   setMyRole(roleResult.data as unknown as WerewolfPrivateRole);
+  }catch(error){setNotice(error instanceof Error?error.message:"โหลดกระดาน WEREWOLF ไม่สำเร็จ");}
+  finally{setLoading(false);}
+ },[roomId,setNotice]);
+ useEffect(()=>{
+  void refresh();
+  const client=supabase;
+  if(!client)return;
+  const channel=client.channel("mwg-werewolf-"+roomId)
+   .on("postgres_changes",{event:"*",schema:"public",table:"game_sessions",filter:"room_id=eq."+roomId},()=>{void refresh();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"werewolf_player_public",filter:"room_id=eq."+roomId},()=>{void refresh();})
+   .subscribe();
+  const timer=window.setInterval(()=>{void refresh();},3000);
+  return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
+ },[roomId,refresh]);
+ useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");},[roomId]);
+ const players=game?.players??[];
+ const me=players.find(p=>p.is_me);
+ const living=players.filter(p=>p.is_alive);
+ const framed=players.find(p=>p.player_id===game?.public_state?.framed_player_id);
+ const stage=game?.phase||"night";
+ const day=game?.public_state?.day_number??1;
+ const isAlive=Boolean(myRole?.is_alive);
+ const wolfTeammates=myRole?.wolf_teammates??[];
+ const wolfTargets=players.filter(p=>p.is_alive&&!p.is_me&&!wolfTeammates.includes(p.nickname));
+ const seerTargets=players.filter(p=>p.is_alive&&!p.is_me);
+ const guardTargets=players.filter(p=>p.is_alive&&!p.is_me);
+ const voteThreshold=Math.floor(living.length/2)+1;
+ const phaseName=stage==="night"?"กลางคืน":stage==="day"?"กลางวัน":stage==="voting"?"ช่วงลงคะแนน":stage==="ended"?"จบเกม":"เตรียมเกม";
+ const phaseInstruction=stage==="night"?"ผู้เล่นที่มีพลังพิเศษเลือกใช้ความสามารถอย่างลับ ๆ":stage==="day"?"อภิปรายเหตุการณ์เมื่อคืน และเตรียมลงคะแนน":stage==="voting"?"เลือกผู้เล่นที่สงสัยว่าเป็นหมาป่า หรือเลือกงดออกเสียง":stage==="ended"?"ประกาศผลผู้ชนะและบทลงโทษของฝ่ายที่แพ้":"กำลังโหลดสถานะเกม";
+ async function callRpc(name:string,args:Record<string,unknown>,success:string){
+  const client=supabase;if(!client)return;
+  setBusy(true);
+  try{
+   const {data,error}=await client.rpc(name as never,args as never);
+   if(error)throw error;
+   playSuccess();setNotice(success);await refresh();
+  }catch(error){setNotice(error instanceof Error?error.message:"ดำเนินการไม่สำเร็จ");}
+  finally{setBusy(false);}
+ }
+ async function submitNightAction(){
+  if(!myRole)return;
+  let action="";let target:string|null=null;let secondary:string|null=null;
+  if(myRole.role==="werewolf"){action=wolfAction;target=targetOne||null;}
+  if(myRole.role==="seer"){action="seer_scan";target=targetOne||null;secondary=targetTwo||null;}
+  if(myRole.role==="bodyguard"){action="bodyguard_protect";target=targetOne||null;}
+  if(myRole.role==="witch"){action=healTarget||poisonTarget?"witch":"witch_pass";target=healTarget||null;secondary=poisonTarget||null;}
+  if(!action){setNotice("บทบาทของคุณไม่มีความสามารถในช่วงนี้");return;}
+  await callRpc("submit_werewolf_night_action",{p_room_id:roomId,p_action_type:action,p_target_player_id:target,p_secondary_target_player_id:secondary},"ส่งคำสั่งกลางคืนแล้ว");
+ }
+ function pointerDown(e:React.PointerEvent<HTMLButtonElement>){dragStart.current=e.clientY;setDragProgress(0);e.currentTarget.setPointerCapture(e.pointerId);}
+ function pointerMove(e:React.PointerEvent<HTMLButtonElement>){if(dragStart.current!==null&&!roleRevealed){const delta=dragStart.current-e.clientY;setDragProgress(Math.max(0,Math.min(100,delta)));}}
+ function pointerUp(e:React.PointerEvent<HTMLButtonElement>){if(dragStart.current!==null){const delta=dragStart.current-e.clientY;if(delta>55)setRoleRevealed(true);else if(delta< -35)setRoleRevealed(false);dragStart.current=null;setDragProgress(0);}}
+ const canUseWolf=Boolean(myRole?.role==="werewolf"&&myRole.is_wolf_leader);
+ return <div className="room-screen-shell werewolf-game-shell" onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
+  <header className="room-screen-topbar">
+   <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
+   <div className="room-screen-actions"><span className="room-live-status"><i/> WEREWOLF LIVE</span><button className="room-copy-code" onClick={()=>{void navigator.clipboard.writeText(roomCode).then(()=>setNotice("คัดลอกรหัสห้องแล้ว")).catch(()=>setNotice("รหัสห้อง: "+roomCode));}}><span>ROOM CODE</span><b>{roomCode}</b><Copy size={14} className="room-copy-symbol"/></button><button className="room-exit-button" onClick={onLeave}><LogOut size={15}/> ออกจากห้อง</button></div>
+  </header>
+  {loading&&!game?<main className="room-loading"><div className="auth-gate-loader"/><b>กำลังเปิดกระดาน WEREWOLF...</b></main>:!game?<main className="room-loading"><b>ไม่สามารถโหลดข้อมูลเกมได้</b><button onClick={()=>void refresh()}>ลองอีกครั้ง</button></main>:
+  <main className="werewolf-main">
+   <section className="werewolf-hero">
+    <div className="werewolf-hero-art"/>
+    <div className="werewolf-hero-content"><div className="eyebrow"><span className="pulse-dot"/> NIGHT {String(day).padStart(2,"0")} / {stage.toUpperCase()}</div><h1>WERE<span>WOLF</span></h1><p>หมู่บ้านแห่งนี้มีใครบางคนกำลังซ่อนตัวอยู่...</p></div>
+    <div className={"werewolf-phase-chip "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚑":"★"}</span><b>{phaseName}</b><small>{living.length} คนยังมีชีวิต</small></div>
+   </section>
+   <section className="werewolf-announcement"><span className="announcement-icon"><Sparkles size={18}/></span><div><span className="micro-label">ประกาศจากกระดานกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b>{framed&&stage!=="night"&&<small>ผู้ถูกใส่ร้าย: {framed.nickname}</small>}</div></section>
+   <div className="werewolf-layout">
+    <section className="werewolf-board-panel">
+     <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
+     <div className="werewolf-player-grid">
+      {players.map((p,index)=><article key={p.player_id} className={"werewolf-player-card "+(!p.is_alive?"dead":"")+(p.is_me?" me":"")+(p.is_injured?" injured":"")}>
+       <div className="werewolf-seat">#{String(p.seat_no||index+1).padStart(2,"0")}</div>
+       <div className="werewolf-avatar">{p.nickname.slice(0,1).toUpperCase()}</div>
+       <div className="werewolf-player-name"><b>{p.nickname}{p.is_me?" (คุณ)":""}</b><span>{p.is_host?"HOST · ": ""}{p.is_bot?"BOT":"PLAYER"}</span></div>
+       <div className="werewolf-status-badges">{p.is_injured&&<span className="injured-pill">บาดเจ็บสาหัส</span>}<span className={p.is_alive?"alive-pill":"dead-pill"}>{p.is_alive?"มีชีวิต":"เสียชีวิต"}</span></div>
+      </article>)}
+     </div>
+     <div className="werewolf-board-foot"><span><i className="alive-dot"/> มีชีวิต</span><span><i className="dead-dot"/> เสียชีวิต</span><span><i className="injured-dot"/> บาดเจ็บสาหัส</span></div>
+    </section>
+    <aside className="werewolf-control-column">
+     <section className="werewolf-role-panel">
+      <div className="werewolf-panel-head"><div><span className="micro-label">PRIVATE ROLE CARD</span><h2>บทบาทของคุณ</h2></div><span className="lock-label"><LockKeyhole size={13}/> PRIVATE</span></div>
+      {!myRole?<div className="werewolf-role-loading">กำลังตรวจสอบบทบาทส่วนตัว...</div>:
+       <button className={"werewolf-role-card "+(roleRevealed?"revealed":"")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{dragStart.current=null;setDragProgress(0);}} style={{"--drag-progress":dragProgress+"px"} as React.CSSProperties}>
+        {!roleRevealed?<><span className="role-card-seal"><LockKeyhole size={25}/></span><b>ลากการ์ดขึ้นเพื่อเปิด</b><small>YOUR ROLE IS SECRET</small><span className="role-card-hint">อย่าให้ผู้เล่นคนอื่นเห็นหน้าจอของคุณ</span></>:
+         <><span className="role-card-seal open"><ShieldCheck size={24}/></span><span className="role-card-team">{myRole.team==="werewolf"?"ฝ่ายหมาป่า":"ฝ่ายชาวบ้าน"}</span><b className="role-card-name">{werewolfRoleName(myRole.role)}</b><small>{werewolfRoleDescription(myRole.role)}</small><span className="role-card-hint">แตะการ์ดเพื่อปิดบทบาท</span></>}
+       </button>}
+      {roleRevealed&&myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}
+     </section>
+     <section className="werewolf-action-panel">
+      <div className="werewolf-panel-head"><div><span className="micro-label">YOUR ACTION</span><h2>{phaseName}</h2></div><span className="action-lock"><ShieldCheck size={13}/> SECURE</span></div>
+      {!isAlive?<div className="werewolf-dead-message"><Ghost size={20}/> คุณเสียชีวิตแล้ว สามารถดูการดำเนินเกมได้ แต่ใช้ความสามารถหรือโหวตไม่ได้</div>:
+      stage==="night"?<div className="werewolf-action-content">
+       {myRole?.night_action?<div className="action-submitted"><ShieldCheck size={16}/> ส่งคำสั่งคืนนี้แล้ว สามารถแก้ไขก่อน Host สรุปได้</div>:null}
+       {myRole?.role==="werewolf"&&!myRole.is_wolf_leader?<div className="action-waiting">คุณเป็นหมาป่า รอตัวแทนหมาป่าประจำคืนนี้เลือกโจมตีหรือใส่ร้าย</div>:null}
+       {canUseWolf&&<><div className="action-choice-row"><button className={wolfAction==="wolf_attack"?"selected":""} onClick={()=>{setWolfAction("wolf_attack");setTargetOne("");}}><SwordsIcon/> โจมตี 1 คน</button><button className={wolfAction==="wolf_frame"?"selected":""} onClick={()=>{setWolfAction("wolf_frame");setTargetOne("");}}><EyeOff size={16}/> ใส่ร้าย 1 คน</button></div><p className="action-help">หมาป่าเลือกได้เพียงหนึ่งอย่างต่อคืนเท่านั้น เพื่อนหมาป่าของคุณ: {wolfTeammates.length?wolfTeammates.join(", "):"คุณเป็นหมาป่าคนเดียว"}</p><div className="target-grid">{wolfTargets.map(p=><button key={p.player_id} className={targetOne===p.player_id?"selected":""} onClick={()=>setTargetOne(p.player_id)}>{p.nickname}</button>)}</div></>}
+       {myRole?.role==="seer"&&<><p className="action-help">เลือกผู้เล่น 2 คนที่แตกต่างกัน ห้ามเลือกตัวเอง</p><b className="target-label">คนที่ 1</b><div className="target-grid">{seerTargets.filter(p=>p.player_id!==targetTwo).map(p=><button key={p.player_id} className={targetOne===p.player_id?"selected":""} onClick={()=>setTargetOne(p.player_id)}>{p.nickname}</button>)}</div><b className="target-label">คนที่ 2</b><div className="target-grid">{seerTargets.filter(p=>p.player_id!==targetOne).map(p=><button key={p.player_id} className={targetTwo===p.player_id?"selected":""} onClick={()=>setTargetTwo(p.player_id)}>{p.nickname}</button>)}</div></>}
+       {myRole?.role==="bodyguard"&&<><p className="action-help">เลือกหนึ่งคนเพื่อปกป้องในคืนนี้</p><div className="target-grid">{guardTargets.map(p=><button key={p.player_id} className={targetOne===p.player_id?"selected":""} onClick={()=>setTargetOne(p.player_id)}>{p.nickname}</button>)}</div><p className="action-help">การป้องกันครั้งแรกจะทำให้บอดี้การ์ดบาดเจ็บสาหัสแต่ยังรอด</p></>}
+       {myRole?.role==="witch"&&<><div className="witch-potion"><div><b>ยารักษา</b><span>{myRole.witch_heal_used?"ใช้ไปแล้ว":"เหลือ 1 ขวด"}</span></div><div className="target-grid">{players.filter(p=>p.is_alive&&!myRole.witch_heal_used).map(p=><button key={p.player_id} className={healTarget===p.player_id?"selected":""} onClick={()=>setHealTarget(healTarget===p.player_id?"":p.player_id)}>{p.nickname}</button>)}</div></div><div className="witch-potion poison"><div><b>ยาพิษ</b><span>{myRole.witch_poison_used?"ใช้ไปแล้ว":"เหลือ 1 ขวด"}</span></div><div className="target-grid">{players.filter(p=>p.is_alive&&!myRole.witch_poison_used).map(p=><button key={p.player_id} className={poisonTarget===p.player_id?"selected":""} onClick={()=>setPoisonTarget(poisonTarget===p.player_id?"":p.player_id)}>{p.nickname}</button>)}</div></div><p className="action-help">เลือกใช้ยาได้ทั้งสองขวดในคืนเดียว หรือกดผ่านเพื่อเก็บยาไว้</p></>}
+       {myRole&&["werewolf","seer","bodyguard","witch"].includes(myRole.role)&&isAlive&&(
+        (myRole.role!=="werewolf"||myRole.is_wolf_leader)&&
+        <button className="werewolf-submit-action" disabled={busy||(myRole.role==="seer"&&(!targetOne||!targetTwo))||(["werewolf","bodyguard"].includes(myRole.role)&&!targetOne)} onClick={()=>void submitNightAction()}>{busy?"กำลังส่ง...":myRole.night_action?"อัปเดตคำสั่งคืนนี้":"ยืนยันคำสั่งกลางคืน"} <ChevronRight size={16}/></button>
+       )}
+       {myRole?.role==="villager"&&<div className="action-waiting">คืนนี้คุณไม่มีพลังพิเศษ รอฟังประกาศจากกระดานกลาง</div>}
+       {myRole?.role==="witch"&&!myRole.night_action&&<button className="werewolf-pass-action" disabled={busy} onClick={()=>void callRpc("submit_werewolf_night_action",{p_room_id:roomId,p_action_type:"witch_pass",p_target_player_id:null,p_secondary_target_player_id:null},"ผ่านการใช้ยาในคืนนี้แล้ว")}>ผ่านคืนนี้ / เก็บยาไว้</button>}
+      </div>:stage==="day"?<div className="werewolf-action-content"><p className="action-help">พูดคุยกับเพื่อนในวงตามประกาศกลางเกม เมื่อพร้อมแล้ว Host สามารถเปิดการโหวตได้</p>{myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}{isHost&&<button className="werewolf-submit-action" disabled={busy} onClick={()=>void callRpc("open_werewolf_voting",{p_room_id:roomId},"เปิดช่วงลงคะแนนแล้ว")}>เปิดโหวต <ChevronRight size={16}/></button>}</div>:stage==="voting"?<div className="werewolf-action-content"><p className="action-help">เลือกคนที่สงสัย หรือเลือกงดออกเสียง คะแนนที่ต้องส่งมากกว่าเกินครึ่งของผู้ที่ยังมีชีวิต ({voteThreshold} เสียง)</p><div className="target-grid">{living.filter(p=>!p.is_me).map(p=><button key={p.player_id} className={voteTarget===p.player_id?"selected":""} onClick={()=>setVoteTarget(p.player_id)}>{p.nickname}</button>)}</div><button className={"werewolf-pass-action "+(voteTarget==="skip"?"selected":"")} onClick={()=>setVoteTarget("skip")}>งดออกเสียง</button><button className="werewolf-submit-action" disabled={busy||(!voteTarget&&!myRole.vote_action)} onClick={()=>void callRpc("submit_werewolf_vote",{p_room_id:roomId,p_target_player_id:voteTarget&&voteTarget!=="skip"?voteTarget:null},"ส่งคะแนนแล้ว")}>{myRole.vote_action?"เปลี่ยนคะแนน":"ยืนยันคะแนน"} <ChevronRight size={16}/></button>{myRole.vote_action&&<div className="action-submitted">ส่งคะแนนแล้ว · สามารถแก้ไขก่อน Host สรุปได้</div>}{isHost&&<div className="host-vote-summary"><span>ส่งแล้ว {game.votes_cast} / {living.length} คน</span><button disabled={busy||game.votes_cast<voteThreshold} onClick={()=>void callRpc("resolve_werewolf_vote",{p_room_id:roomId},"สรุปผลการโหวตแล้ว")}>สรุปผลโหวต</button></div>}</div>:stage==="ended"?<div className="werewolf-ended-summary"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><p>{game.public_state.announcement}</p><button onClick={onLeave}>กลับไปหน้าเลือกเกม</button></div>:<div className="action-waiting">กำลังเตรียมเกม...</div>}
+      {stage==="night"&&isHost&&<button className="host-advance-button" disabled={busy} onClick={()=>void callRpc("resolve_werewolf_night",{p_room_id:roomId},"ประกาศผลคืนเมื่อคืนแล้ว")}>สรุปกลางคืน / ประกาศเช้า <ChevronRight size={16}/></button>}
+     </section>
+    </aside>
+   </div>
+   {stage==="ended"&&Array.isArray(game.public_state.penalties)&&<section className="werewolf-penalty-panel"><div><span className="micro-label">LOSING TEAM CHALLENGE</span><h2>บทลงโทษของฝ่ายแพ้</h2><p>สุ่มแยกให้แต่ละคน อาจได้บทลงโทษซ้ำกัน</p></div><div className="werewolf-penalty-grid">{game.public_state.penalties.map((p,i)=><article key={p.player_id}><b>{p.nickname}</b><span>{p.penalty}</span></article>)}</div></section>}
+   <div className="werewolf-bottom-note"><ShieldCheck size={14}/> บทบาทส่วนตัวแสดงเฉพาะบัญชีของคุณ · รหัสห้อง {roomCode}</div>
+  </main>}
+  {notice&&<div className="toast room-toast" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="ปิด"><X size={15}/></button></div>}
+ </div>;
+}
+function SwordsIcon(){return <Ghost size={16}/>;}
+
 export default function App(){
  const [nickname,setNickname]=useState(()=>localStorage.getItem("mwg_nickname")||"PLAYER");
  const [editingName,setEditingName]=useState(false),[draftName,setDraftName]=useState("");
