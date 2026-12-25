@@ -866,3 +866,57 @@ button,a,input{touch-action:manipulation}
  .machine-spectator-status{align-items:flex-start;flex-direction:column;padding:13px}
  .machine-spectator-stats{justify-content:flex-start;gap:10px 18px}
 }
+
+
+/* WEREWOLF CLASSIC SYSTEM — prompt, countdown, role sequence, room setup */
+.werewolf-situation-panel{display:grid;grid-template-columns:44px minmax(180px,.9fr) minmax(240px,1.1fr);align-items:center;gap:13px;margin:0 0 14px;padding:13px 15px;border:1px solid #a47b584d;border-radius:9px;background:linear-gradient(110deg,#21171e,#12121b 62%,#1b131b);box-shadow:0 10px 28px #0006}
+.situation-symbol{width:42px;height:42px;display:grid;place-items:center;border:1px solid #c298695e;border-radius:50%;background:#885b3428;color:#e8c08a;font-size:22px;box-shadow:0 0 20px #d29b5b16}
+.situation-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+.situation-copy .micro-label{color:#c19c76;font-size:8px;letter-spacing:1px}
+.situation-copy>b{color:#eee0d4;font-size:12px;line-height:1.45}
+.situation-copy>small{color:#9f9291;font-size:9px;line-height:1.4}
+.situation-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.situation-choices button{min-width:0;display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #ffffff1b;border-radius:6px;background:#0b0c13a8;color:#beb1ad;font-size:9px;text-align:left;transition:background .18s,border-color .18s,color .18s}
+.situation-choices button>span{width:18px;height:18px;flex:none;display:grid;place-items:center;border:1px solid #967a655e;border-radius:50%;color:#d4ae7e;font:700 9px Orbitron,sans-serif}
+.situation-choices button.selected{border-color:#d3a66e;background:#92602b3b;color:#fff0da;box-shadow:0 0 13px #d09b5a20}
+.situation-choices button.selected>span{background:#c18f55;color:#1a1212;border-color:#e6c18b}
+.machine-role-flow{margin:13px 0;padding:13px 15px;border:1px solid #b48a6252;border-radius:8px;background:linear-gradient(105deg,#21171e,#101119 55%,#1c141b)}
+.machine-flow-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.machine-flow-head .micro-label{color:#bd9876;font-size:8px;letter-spacing:1.5px}
+.machine-flow-head>b{color:#dfc9b0;font-size:10px}
+.machine-flow-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.machine-flow-step{min-width:0;display:flex;flex-direction:column;gap:6px;padding:9px 8px;border:1px solid #ffffff18;border-radius:6px;background:#090b13ad}
+.machine-flow-step>span{color:#b18d6a;font:700 8px Orbitron,sans-serif}
+.machine-flow-step>b{color:#bfb0a8;font-size:9px;line-height:1.4;font-weight:500}
+.machine-flow-step.final{border-color:#cb9d6b66;background:#79502b27}
+.machine-flow-step.final>b{color:#edc990}
+.machine-situation-summary{display:flex;flex-direction:column;gap:4px;margin:12px 0;padding:11px 14px;border-left:3px solid #bc8a5c;background:#1e171d}
+.machine-situation-summary>span{color:#c5a17d;font-size:8px;letter-spacing:1px}
+.machine-situation-summary>b{color:#f0e1d2;font-size:11px}
+.machine-situation-summary>small{color:#988b8c;font-size:9px}
+.machine-penalty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;margin-top:12px}
+.machine-penalty-grid>div{display:flex;flex-direction:column;gap:4px;padding:9px 11px;border:1px solid #b36d6840;border-radius:6px;background:#29171d}
+.machine-penalty-grid b{color:#ead5c5;font-size:10px}
+.machine-penalty-grid span{color:#e7a2a0;font-size:9px}
+.create-wolf-settings{margin:15px 0;padding:12px;border:1px solid #b88d5b42;border-radius:8px;background:#1a141a}
+.wolf-count-options{display:flex;gap:7px;margin-top:8px}
+.wolf-count-options button{flex:1;min-height:34px;border:1px solid #ffffff20;border-radius:6px;background:#0e0c13;color:#c8b5a4;font-size:10px}
+.wolf-count-options button.selected{border-color:#d0a36e;background:#8c5d303d;color:#ffe4be;box-shadow:0 0 12px #c9965c2c}
+.create-wolf-settings>small{display:block;margin-top:8px;color:#9e918b;font-size:9px;line-height:1.5}
+.machine-phase-indicator small{font-variant-numeric:tabular-nums}
+.action-lock{font-variant-numeric:tabular-nums}
+@media(max-width:850px){
+ .werewolf-situation-panel{grid-template-columns:40px 1fr}
+ .situation-choices{grid-column:1/-1}
+ .machine-flow-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .werewolf-situation-panel{gap:8px;padding:10px}
+ .situation-copy>b{font-size:10px}
+ .situation-copy>small{font-size:8px}
+ .situation-choices button{font-size:8px;padding:6px}
+ .machine-role-flow{padding:10px}
+ .machine-flow-head{align-items:flex-start;flex-direction:column}
+ .machine-flow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .machine-flow-step>b{font-size:8px}
+}
