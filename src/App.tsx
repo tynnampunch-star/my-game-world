@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -16,6 +16,8 @@ import {
 
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
+type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string;auth_user_id:string|null}|null };
+type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
 type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
  {id:"werewolf",title:"WEREWOLF",subtitle:"ใครคือหมาป่าตัวจริง?",description:"เกมจับโกหก อ่านใจเพื่อน และเอาตัวรอดจากค่ำคืนสุดระทึก",players:"5–12 PLAYERS",status:"live",category:"ปาร์ตี้",art:"wolf-art",tag:"POPULAR",icon:"wolf"},
@@ -39,6 +41,8 @@ export default function App(){
  const [activeCategory,setActiveCategory]=useState("ทั้งหมด"),[query,setQuery]=useState(""),[mobileMenu,setMobileMenu]=useState(false);
  const [games,setGames]=useState(fallbackGames),[dbState,setDbState]=useState<"loading"|"connected"|"offline">("loading");
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
+ const [showCreateRoom,setShowCreateRoom]=useState(false),[selectedGameSlug,setSelectedGameSlug]=useState("werewolf"),[maxPlayersChoice,setMaxPlayersChoice]=useState(8);
+ const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[roomLoading,setRoomLoading]=useState(false);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
  const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
  const [profile,setProfile]=useState<Profile|null>(null),[profileLoaded,setProfileLoaded]=useState(false);
@@ -135,8 +139,95 @@ export default function App(){
   }
   setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setShowAccount(false);playSuccess();setNotice("บันทึกชื่อผู้เล่นแล้ว");
  }
- function openGame(g:GameCard){setNotice(g.status==="soon"?"เกมนี้กำลังเตรียมเปิดให้เล่น":"เลือกเกม "+g.title+" แล้ว — ระบบสร้างห้องและเล่นเกมจะเชื่อมต่อในขั้นถัดไป");}
- function joinRoom(){if(roomCode.trim().length!==6){setNotice("รหัสห้องต้องมี 6 ตัวอักษร");return;}setNotice("รับรหัสห้อง "+roomCode.toUpperCase()+" แล้ว — ระบบเข้าห้องกำลังพัฒนา");setShowJoin(false);}
+ const refreshRoom=useCallback(async(id:string,showError=false)=>{
+  if(!supabase)return;
+  if(showError)setRoomLoading(true);
+  try{
+   const {data:room,error:roomError}=await supabase.from("game_rooms")
+    .select("id,room_code,status,max_players,host_player_id,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
+    .eq("id",id).maybeSingle();
+   if(roomError)throw roomError;
+   if(!room){setActiveRoomData(null);setNotice("ไม่พบห้องนี้ หรือห้องถูกปิดแล้ว");return;}
+   const {data:members,error:memberError}=await supabase.from("room_players")
+    .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname,auth_user_id)")
+    .eq("room_id",id).is("left_at",null).order("seat_no",{ascending:true});
+   if(memberError)throw memberError;
+   const gameValue=Array.isArray(room.game)?room.game[0]:room.game;
+   setActiveRoomData({...room,game:gameValue,players:(members??[]) as unknown as RoomPlayerRow[]} as RoomData);
+  }catch(error){
+   if(showError)setNotice("โหลดข้อมูลห้องไม่สำเร็จ: "+(error instanceof Error?error.message:"กรุณาลองใหม่"));
+  }finally{if(showError)setRoomLoading(false);}
+ },[]);
+ useEffect(()=>{
+  if(!activeRoomId||!supabase)return;
+  void refreshRoom(activeRoomId,true);
+  const channel=supabase.channel("mwg-room-"+activeRoomId)
+   .on("postgres_changes",{event:"*",schema:"public",table:"game_rooms",filter:"id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
+   .on("postgres_changes",{event:"*",schema:"public",table:"room_players",filter:"room_id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
+   .subscribe();
+  const timer=window.setInterval(()=>{void refreshRoom(activeRoomId);},4000);
+  return()=>{window.clearInterval(timer);void supabase.removeChannel(channel);};
+ },[activeRoomId,refreshRoom]);
+ function openGame(g:GameCard){
+  if(g.status==="soon"){setNotice("เกมนี้กำลังเตรียมเปิดให้เล่น");return;}
+  setSelectedGameSlug(g.id);
+  setMaxPlayersChoice(g.id==="cs-files"?4:8);
+  setShowCreateRoom(true);
+ }
+ async function createRoom(){
+  if(!supabase){setNotice("ระบบฐานข้อมูลยังไม่พร้อม");return;}
+  setRoomBusy(true);
+  try{
+   const {data,error}=await supabase.rpc("create_game_room",{p_game_slug:selectedGameSlug,p_max_players:maxPlayersChoice});
+   if(error)throw error;
+   const result=Array.isArray(data)?data[0]:data;
+   if(!result?.room_id)throw new Error("สร้างห้องไม่สำเร็จ กรุณาลองอีกครั้ง");
+   setRoomCode(result.room_code);setActiveRoomId(result.room_id);setActiveRoomData(null);
+   setShowCreateRoom(false);playSuccess();setNotice("สร้างห้องสำเร็จ แชร์รหัสให้เพื่อนเข้ามาได้เลย");
+   window.history.replaceState({}, "", window.location.pathname+"?room="+encodeURIComponent(result.room_code));
+  }catch(error){setNotice(error instanceof Error?error.message:"สร้างห้องไม่สำเร็จ");}
+  finally{setRoomBusy(false);}
+ }
+ async function joinRoom(){
+  const code=roomCode.trim().toUpperCase();
+  if(code.length!==6){setNotice("รหัสห้องต้องมี 6 ตัวอักษร");return;}
+  if(!supabase){setNotice("ระบบฐานข้อมูลยังไม่พร้อม");return;}
+  setRoomBusy(true);
+  try{
+   const {data,error}=await supabase.rpc("join_game_room",{p_room_code:code});
+   if(error)throw error;
+   const result=Array.isArray(data)?data[0]:data;
+   if(!result?.room_id)throw new Error("เข้าร่วมห้องไม่สำเร็จ");
+   setRoomCode(result.room_code);setActiveRoomId(result.room_id);setActiveRoomData(null);
+   setShowJoin(false);playSuccess();setNotice("เข้าห้องสำเร็จ");
+   window.history.replaceState({}, "", window.location.pathname+"?room="+encodeURIComponent(result.room_code));
+  }catch(error){setNotice(error instanceof Error?error.message:"เข้าห้องไม่สำเร็จ");}
+  finally{setRoomBusy(false);}
+ }
+ async function setMyReady(next:boolean){
+  if(!supabase||!activeRoomId)return;
+  setRoomBusy(true);
+  const {error}=await supabase.rpc("set_room_ready",{p_room_id:activeRoomId,p_is_ready:next});
+  if(error)setNotice(error.message);else{playSuccess();void refreshRoom(activeRoomId);}
+  setRoomBusy(false);
+ }
+ async function startRoomGame(){
+  if(!supabase||!activeRoomId)return;
+  setRoomBusy(true);
+  const {error}=await supabase.rpc("start_game_room",{p_room_id:activeRoomId});
+  if(error)setNotice(error.message);else{playSuccess();setNotice("เริ่มห้องแล้ว ขั้นต่อไปจะเชื่อมหน้าการเล่นของเกมนี้");void refreshRoom(activeRoomId);}
+  setRoomBusy(false);
+ }
+ async function leaveRoom(){
+  if(supabase&&activeRoomId){setRoomBusy(true);const {error}=await supabase.rpc("leave_game_room",{p_room_id:activeRoomId});if(error)setNotice(error.message);setRoomBusy(false);}
+  setActiveRoomId(null);setActiveRoomData(null);setRoomCode("");
+  window.history.replaceState({}, "", window.location.pathname);
+ }
+ async function copyRoomCode(){
+  if(!activeRoomData?.room_code)return;
+  try{await navigator.clipboard.writeText(activeRoomData.room_code);setNotice("คัดลอกรหัสห้องแล้ว");}
+  catch{setNotice("คัดลอกไม่ได้ กรุณาจดรหัสห้อง: "+activeRoomData.room_code);}
+ }
  async function toggleFullscreen(){
   if(isImmersive){setIsImmersive(false);return;}
   if(document.fullscreenElement){try{await document.exitFullscreen();}catch{setIsFullscreen(false);}return;}
