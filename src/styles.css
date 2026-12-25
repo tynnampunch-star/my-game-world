@@ -709,3 +709,146 @@ button,a,input{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  .machine-scene-art,.machine-atmosphere,.machine-aurora,.machine-fog-layer i,.machine-spark-layer i,.machine-rune-circle,.machine-orbit,.machine-table,.machine-table:before,.machine-table:after,.machine-table-core,.central-machine-seat,.machine-autopilot-status:after{animation:none!important;transition:none!important}
 }
+
+
+/* CURSED VILLAGE — SIDE-VIEW WEREWOLF THEATRE */
+.werewolf-game-shell{background:#08090f;--village-gold:#d2ae7d;--village-red:#7b2839}
+.werewolf-hero{height:148px;border-radius:12px;border-color:#885b624f;background:linear-gradient(110deg,#0e0d16,#24141f 55%,#0b0d17);box-shadow:0 14px 42px #0009}
+.werewolf-hero:before{background:linear-gradient(90deg,#090a12f2 0%,#14111bc9 52%,#1c111d88 100%),radial-gradient(circle at 78% 40%,#ac4b593b,transparent 31%)}
+.werewolf-hero:after{border-color:#d6a77c25;box-shadow:0 0 0 25px #d6a77c09,0 0 0 52px #d6a77c06}
+.werewolf-hero-content h1 span{color:#c16e78;text-shadow:0 0 23px #a83c4b75}
+.werewolf-phase-chip{border-radius:7px;border-color:#aa795f66;background:#0d0a12db;color:#efd2b0}
+.werewolf-announcement{border-radius:7px;border-color:#a87d6550;background:linear-gradient(95deg,#25171e,#12121b);box-shadow:0 8px 24px #0006}
+.announcement-icon{border-color:#b4876966;background:#7e32342c;color:#e2b38d}
+.werewolf-village-stage{height:clamp(430px,52vw,610px);min-height:430px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #a57a725f;border-radius:13px;background:#11121b;box-shadow:0 22px 65px #000b,inset 0 0 0 1px #e0c29b13;margin:0 0 12px}
+.village-scenery{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 54%;z-index:-3;filter:brightness(.68) contrast(1.12) saturate(.82);transform:scale(1.02);animation:village-camera-drift 34s ease-in-out infinite alternate}
+.werewolf-village-stage.day .village-scenery{filter:brightness(.87) sepia(.12) saturate(.92) contrast(1.02)}
+.werewolf-village-stage.voting .village-scenery{filter:brightness(.57) saturate(.65) sepia(.18) hue-rotate(315deg) contrast(1.18)}
+.werewolf-village-stage.ended .village-scenery{filter:brightness(.52) grayscale(.2) contrast(1.1)}
+.village-vignette{position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#080912a8 0%,transparent 27%,#0a0a11 98%),linear-gradient(90deg,#08091188,transparent 22%,transparent 78%,#08091188),radial-gradient(ellipse at 50% 48%,transparent 18%,#08091045 73%,#07080edb 100%);pointer-events:none}
+.werewolf-village-stage.day .village-vignette{background:linear-gradient(180deg,#16101a45 0%,transparent 35%,#17121b99 100%),linear-gradient(90deg,#10111a44,transparent 20%,transparent 80%,#10111a44)}
+.werewolf-village-stage.voting .village-vignette{background:linear-gradient(180deg,#18080b88 0%,transparent 40%,#18080bd9 100%),radial-gradient(ellipse at 50% 55%,transparent 10%,#280a133f 80%)}
+.village-stage-top{position:absolute;z-index:5;top:17px;left:22px;right:22px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.village-title-lockup{display:flex;flex-direction:column;text-shadow:0 3px 10px #000}
+.village-title-lockup>span{font:700 8px Orbitron,sans-serif;letter-spacing:2.7px;color:#d0a77e}
+.village-title-lockup>b{font:800 clamp(19px,3vw,30px) Orbitron,sans-serif;letter-spacing:2px;color:#f2e4d9;line-height:1.15}
+.village-title-lockup>small{font-size:10px;color:#d7b6a2;letter-spacing:1.2px}
+.village-phase-plaque{display:flex;align-items:center;gap:11px;min-width:170px;padding:9px 16px;border:1px solid #c49b806f;border-radius:8px;background:linear-gradient(115deg,#1a101bdc,#0c0d18e8);box-shadow:0 8px 24px #0008, inset 0 0 18px #b5786a18;backdrop-filter:blur(9px);color:#e7d5c2}
+.village-phase-plaque>span{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#9b5b7c32;border:1px solid #d9a6c35c;color:#e4c4ed;font-size:22px;text-shadow:0 0 12px #d5a1e9}
+.village-phase-plaque>div{display:flex;flex-direction:column;gap:2px}
+.village-phase-plaque b{font-size:13px}
+.village-phase-plaque small{font-size:9px;color:#b49b99}
+.village-phase-plaque.day{border-color:#d4b47888;color:#f3dca8}
+.village-phase-plaque.day>span{background:#d9a34d27;border-color:#dbb66b88;color:#ffe1a6}
+.village-phase-plaque.voting{border-color:#c95d6a99;color:#ffc1c1}
+.village-phase-plaque.voting>span{background:#a72c3b55;border-color:#e07a80;color:#ffe1e2}
+.village-stage-count{display:flex;flex-direction:column;align-items:flex-end;padding:9px 13px;border:1px solid #c49b8054;border-radius:7px;background:#0b0b13bf;color:#e9d1b4;backdrop-filter:blur(8px)}
+.village-stage-count b{font:700 17px Orbitron,sans-serif}
+.village-stage-count small{font:7px Orbitron,sans-serif;letter-spacing:1.3px;color:#a99790}
+.village-cast{position:absolute;z-index:3;inset:100px 0 70px;pointer-events:none}
+.village-person{position:absolute;bottom:0;width:clamp(58px,7.1vw,112px);display:flex;align-items:center;flex-direction:column;gap:1px;transform:translateX(-50%);transform-origin:center bottom;animation:village-person-arrive .7s cubic-bezier(.2,.7,.2,1) both}
+.villager-fullbody{display:block;width:100%;height:auto;max-height:clamp(142px,19vw,228px);overflow:visible;filter:drop-shadow(0 8px 9px #000b) drop-shadow(0 0 8px #d4a66b2c);transform-origin:50% 100%;animation:villager-idle 3.7s ease-in-out infinite}
+.village-person:nth-child(2n) .villager-fullbody{animation-delay:-1.3s}
+.village-person:nth-child(3n) .villager-fullbody{animation-delay:-2.2s}
+.villager-cloak{fill:#24202a}
+.villager-coat{fill:#4b3038}
+.villager-hood{fill:#26232e}
+.costume-1 .villager-cloak{fill:#34232c}.costume-1 .villager-coat{fill:#772d3c}.costume-1 .villager-hood{fill:#3d202a}
+.costume-2 .villager-cloak{fill:#39312e}.costume-2 .villager-coat{fill:#594636}.costume-2 .villager-hood{fill:#2e3036}
+.costume-3 .villager-cloak{fill:#363440}.costume-3 .villager-coat{fill:#ded1bf}.costume-3 .villager-hood{fill:#4a4654}
+.costume-4 .villager-cloak{fill:#1f202a}.costume-4 .villager-coat{fill:#22222a}.costume-4 .villager-hood{fill:#151720}
+.costume-5 .villager-cloak{fill:#39223e}.costume-5 .villager-coat{fill:#573654}.costume-5 .villager-hood{fill:#241b31}
+.costume-6 .villager-cloak{fill:#2d333b}.costume-6 .villager-coat{fill:#58606b}.costume-6 .villager-hood{fill:#252833}
+.costume-7 .villager-cloak{fill:#45372c}.costume-7 .villager-coat{fill:#67503c}.costume-7 .villager-hood{fill:#30241e}
+.village-nameplate{position:relative;z-index:2;width:max-content;max-width:clamp(76px,8vw,126px);min-width:66px;margin-top:-2px;padding:4px 9px 5px;border:1px solid #cba77d;border-radius:4px;background:linear-gradient(180deg,#28212aef,#100f17f5);box-shadow:0 5px 14px #000b, inset 0 0 0 1px #f4d5a51b;text-align:center;color:#f6e7d6}
+.village-nameplate:before{content:"";position:absolute;inset:3px;border:1px solid #a37d653e;border-radius:2px;pointer-events:none}
+.village-nameplate b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,.82vw,11px);font-weight:600}
+.village-nameplate small{display:block;margin-top:1px;color:#a9d29e;font-size:7px;line-height:1.2}
+.village-person.is-me .village-nameplate{border-color:#e9c17e;box-shadow:0 0 16px #f5c57c55,0 5px 14px #000b}
+.village-person.dead{opacity:.42;filter:grayscale(1)}
+.village-person.dead .villager-fullbody{transform:rotate(-11deg) translateY(8px)}
+.village-person.dead .village-nameplate small{color:#df8e8e}
+.village-person.injured .villager-fullbody{filter:drop-shadow(0 0 10px #dc4b4266) grayscale(.15)}
+.village-seat-number{position:absolute;top:2px;z-index:3;width:19px;height:19px;display:grid;place-items:center;border:1px solid #c69d73;border-radius:50%;background:#17131d;color:#e7c8a1;font:700 8px Orbitron,sans-serif;box-shadow:0 2px 7px #0009}
+.village-dead-stamp{position:absolute;top:37%;left:50%;z-index:4;padding:2px 5px;border:1px solid #b84b54;border-radius:2px;background:#56151bdc;color:#ffc0bd;font:700 8px Orbitron,sans-serif;letter-spacing:1px;transform:translate(-50%,-50%) rotate(-13deg)}
+.village-injured-mark{position:absolute;top:45%;right:8%;z-index:4;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#9d4a2e;color:#ffe4b4;font-weight:800;font-size:11px}
+.village-story-plaque{position:absolute;z-index:6;left:50%;bottom:17px;transform:translateX(-50%);width:min(42%,620px);min-height:60px;display:flex;align-items:center;gap:12px;padding:9px 18px;border:1px solid #c99b7d9a;border-radius:7px;background:linear-gradient(100deg,#201219ed,#0e0e17f2 50%,#21151aed);box-shadow:0 8px 26px #000b,inset 0 0 0 3px #1d131a,inset 0 0 0 4px #c0916c40;backdrop-filter:blur(10px)}
+.story-wolf-mark{width:35px;height:35px;flex:none;display:grid;place-items:center;border:1px solid #a85c645c;border-radius:50%;background:#76283252;color:#efb5ae;font-size:21px}
+.village-story-plaque>div{display:flex;min-width:0;flex-direction:column;gap:2px}
+.village-story-plaque small{color:#c89d7d;font-size:8px;letter-spacing:1px}
+.village-story-plaque b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#f2e5da;font-size:11px;line-height:1.4;font-weight:500}
+.story-scratch{margin-left:auto;color:#ad4d52;font-size:19px}
+.village-fog{position:absolute;z-index:2;left:-20%;right:-20%;bottom:8%;height:22%;pointer-events:none;mask-image:linear-gradient(transparent,#000 28%,#000 70%,transparent)}
+.village-fog i{position:absolute;width:75%;height:60px;top:20%;left:-8%;border-radius:50%;background:radial-gradient(ellipse,#d2c0cb39,transparent 70%);filter:blur(17px);animation:village-fog-drift 22s ease-in-out infinite alternate}
+.village-fog i:nth-child(2){left:35%;top:50%;height:80px;animation-duration:28s;animation-delay:-12s}
+.village-fog i:nth-child(3){left:70%;top:8%;height:55px;animation-duration:19s;animation-delay:-6s}
+.village-embers{position:absolute;z-index:4;inset:0;pointer-events:none;overflow:hidden}
+.village-embers i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffc77d;box-shadow:0 0 8px 2px #ff9d4e99;opacity:0;animation:village-ember-rise 5s ease-in-out infinite}
+.village-embers i:nth-child(3n){background:#eab2b1;box-shadow:0 0 8px 2px #d47b7b88;animation-duration:6.5s}
+.village-light-sweep{position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 30%,#ffcc8b09 46%,#f2b76b20 50%,transparent 66%);transform:translateX(-80%);animation:village-lantern-sweep 16s ease-in-out infinite}
+.werewolf-phase-track{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,28px);margin:0 0 18px;padding:12px 17px;border:1px solid #9d766044;border-radius:8px;background:linear-gradient(90deg,#18141c,#100f17,#18141c);box-shadow:0 8px 23px #0006}
+.werewolf-phase-track>div{display:flex;align-items:center;gap:8px;color:#796e77;font-size:10px;white-space:nowrap}
+.werewolf-phase-track>div span{width:27px;height:27px;display:grid;place-items:center;border:1px solid #64515b;border-radius:50%;background:#1a1720;color:#a28b87;font-size:14px}
+.werewolf-phase-track>div.active{color:#f0d8bd}
+.werewolf-phase-track>div.active span{color:#fff0cf;border-color:#d7aa79;background:#713346;box-shadow:0 0 16px #c66b6577}
+.werewolf-phase-track>i{width:clamp(12px,4vw,65px);height:1px;background:linear-gradient(90deg,#6e5053,#ad865e)}
+.werewolf-phase-track.day>div:nth-of-type(2).active span{background:#8a6935;border-color:#e6c278}
+.werewolf-phase-track.voting>div:nth-of-type(3).active span{background:#80313c;border-color:#e3817f}
+.werewolf-layout{display:grid;grid-template-columns:1fr;gap:14px}
+.werewolf-board-panel{display:none}
+.werewolf-control-column{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
+.werewolf-control-column>.werewolf-role-panel,.werewolf-control-column>.werewolf-action-panel{min-width:0;height:100%}
+@keyframes village-camera-drift{from{transform:scale(1.02) translateX(-.35%)}to{transform:scale(1.08) translateX(.35%)}}
+@keyframes village-person-arrive{from{opacity:0;transform:translate(-50%,14px) scale(.92);filter:blur(4px)}to{opacity:1;transform:translate(-50%,0) scale(1);filter:blur(0)}}
+@keyframes villager-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes village-fog-drift{from{transform:translateX(-12%) scaleX(.85)}to{transform:translateX(18%) scaleX(1.2)}}
+@keyframes village-ember-rise{0%,100%{opacity:0;transform:translateY(18px) scale(.6)}25%{opacity:.8}65%{opacity:.55;transform:translateY(-26px) scale(1.1)}}
+@keyframes village-lantern-sweep{0%,45%{transform:translateX(-80%);opacity:0}60%{opacity:.75}85%,100%{transform:translateX(80%);opacity:0}}
+@media(max-width:900px){
+ .werewolf-main{width:min(100% - 22px,1240px)}
+ .werewolf-village-stage{height:500px}
+ .village-person{width:clamp(51px,8.4vw,76px)}
+ .village-cast{inset:105px 0 70px}
+ .village-story-plaque{width:47%;padding:8px 11px}
+ .village-story-plaque b{font-size:9px}
+ .werewolf-control-column{grid-template-columns:1fr 1fr}
+}
+@media(max-width:620px){
+ .werewolf-main{width:calc(100% - 20px);padding:14px 0 35px}
+ .werewolf-hero{height:120px;padding:15px}
+ .werewolf-phase-chip{min-width:90px;padding:8px}
+ .werewolf-phase-chip>span{font-size:18px}
+ .werewolf-village-stage{height:430px;min-height:430px}
+ .village-scenery{object-position:center center}
+ .village-stage-top{top:10px;left:10px;right:10px;gap:5px}
+ .village-title-lockup>span{font-size:6px;letter-spacing:1px}
+ .village-title-lockup>b{font-size:16px}
+ .village-title-lockup>small{font-size:8px}
+ .village-phase-plaque{min-width:0;padding:6px 8px;gap:5px}
+ .village-phase-plaque>span{width:25px;height:25px;font-size:15px}
+ .village-phase-plaque b{font-size:10px}
+ .village-phase-plaque small{font-size:7px}
+ .village-stage-count{padding:6px}
+ .village-stage-count b{font-size:11px}
+ .village-stage-count small{font-size:5px}
+ .village-cast{inset:91px 0 66px}
+ .village-person{width:clamp(40px,10.4vw,60px)}
+ .villager-fullbody{max-height:145px}
+ .village-seat-number{width:15px;height:15px;font-size:6px}
+ .village-nameplate{min-width:48px;max-width:67px;padding:3px 4px}
+ .village-nameplate b{font-size:7px}
+ .village-nameplate small{font-size:6px}
+ .village-story-plaque{width:52%;min-height:48px;bottom:8px;padding:5px 7px;gap:5px}
+ .story-wolf-mark{width:24px;height:24px;font-size:14px}
+ .village-story-plaque small{font-size:6px}
+ .village-story-plaque b{font-size:7px}
+ .story-scratch{font-size:12px}
+ .werewolf-phase-track{gap:6px;padding:8px 5px}
+ .werewolf-phase-track>div{gap:4px;font-size:7px}
+ .werewolf-phase-track>div span{width:21px;height:21px;font-size:11px}
+ .werewolf-phase-track>i{width:10px}
+ .werewolf-control-column{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .village-scenery,.village-fog i,.village-embers i,.village-light-sweep,.village-person,.villager-fullbody{animation:none!important;transition:none!important}
+}
