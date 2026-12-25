@@ -183,61 +183,6 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รอคำสั่งลับ 30 วินาที แล้วสรุปผลกลางคืน":stage==="day"?"เปิดช่วงอภิปราย 45 วินาที แล้วเข้าสู่การโหวต":"ปิดผลโหวตเมื่อมีเสียงเกินครึ่ง หรือหมดเวลา 30 วินาที"}</small></div><span>ACTIVE</span></div>}
     {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
    </section>}
-   {isRoomCreator&&<>
-   <section className={"werewolf-village-stage "+stage} aria-label="ฉากหมู่บ้านมนุษย์หมาป่า">
-    <img className="village-scenery" src="/images/werewolf-village-night.svg" alt="" aria-hidden="true"/>
-    <div className="village-vignette"/>
-    <div className="village-fog"><i/><i/><i/></div>
-    <div className="village-embers">{Array.from({length:24},(_,i)=><i key={i} style={{left:((i*43)%98)+"%",top:((i*31)%88)+"%",animationDelay:((i%8)*-.65)+"s"}}/>)}</div>
-    <div className="village-stage-top">
-     <div className="village-title-lockup"><span>THE CURSED VILLAGE</span><b>WEREWOLF</b><small>หมู่บ้านต้องสาป</small></div>
-     <div className={"village-phase-plaque "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚖":"✦"}</span><div><b>{phaseName}</b><small>คืนที่ {String(day).padStart(2,"0")} · {living.length} คนยังมีชีวิต</small></div></div>
-     <div className="village-stage-count"><b>{living.length}/{players.length}</b><small>VILLAGERS ALIVE</small></div>
-    </div>
-    <div className="village-cast">
-     {players.map((player,index)=>{
-      const leftCount=Math.ceil(players.length/2);
-      const onLeft=index<leftCount;
-      const localIndex=onLeft?index:index-leftCount;
-      const sideCount=onLeft?leftCount:Math.max(1,players.length-leftCount);
-      const position=onLeft?3+(sideCount===1?19:localIndex/(sideCount-1)*38):59+(sideCount===1?19:localIndex/(sideCount-1)*38);
-      return <article key={player.player_id} className={"village-person costume-"+(index%8)+(!player.is_alive?" dead":"")+(player.is_me?" is-me":"")+(player.is_injured?" injured":"")} style={{left:position+"%",animationDelay:(index*65)+"ms"}}>
-       <span className="village-seat-number">{String(player.seat_no||index+1).padStart(2,"0")}</span>
-       <svg className="villager-fullbody" viewBox="0 0 120 190" role="img" aria-label={"ตัวละครของ "+player.nickname}>
-        <ellipse cx="60" cy="181" rx="34" ry="7" fill="#08080d" opacity=".72"/>
-        <path className="villager-cloak" d="M39 76Q20 88 17 130L7 176Q60 194 113 176L103 130Q100 88 81 76L73 68H47Z" stroke="#b58d75" strokeWidth="2.2"/>
-        <path className="villager-coat" d="M43 82 31 113 37 178H83L89 113 77 82 60 104Z" fill="#29212b" stroke="#c6a27d" strokeWidth="1.5"/>
-        <path d="M47 82 60 104 73 82 68 131 60 147 52 131Z" fill="#17131d" stroke="#927264" strokeWidth="1.5"/>
-        <path d="M45 93 30 115 43 127 55 109M75 93 90 115 77 127 65 109" fill="none" stroke="#bba18c" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M43 174 39 186H54L59 175M77 174 81 186H66L61 175" fill="#15131a" stroke="#8b7166" strokeWidth="2"/>
-        <path d="M48 72Q42 44 60 39Q79 43 72 74L67 88H53Z" fill="#c69a78" stroke="#5b3f3c" strokeWidth="2"/>
-        <path className="villager-hood" d="M37 70Q31 34 59 18Q88 34 83 70L71 82 75 51Q61 32 46 52L47 81Z" fill="#282432" stroke="#b48a70" strokeWidth="2"/>
-        <path d="M46 66Q51 56 59 61M73 66Q68 56 61 61" stroke="#e9caa0" strokeWidth="2.4" strokeLinecap="round"/>
-        <path d="M53 76Q60 81 67 76" fill="none" stroke="#6c3e43" strokeWidth="2"/>
-        <path d="M43 84 60 98 77 84" fill="none" stroke="#d2b184" strokeWidth="2"/>
-        <circle cx="60" cy="115" r="4" fill="#d5b76d" stroke="#fff0bc" strokeWidth="1"/>
-        <path d="M23 123 13 153M97 123 107 153" stroke="#b9a08c" strokeWidth="4" strokeLinecap="round"/>
-        <path d="M13 153 8 172M107 153 112 172" stroke="#302631" strokeWidth="6" strokeLinecap="round"/>
-        <path d="M32 181H53M67 181H88" stroke="#c0a18a" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M45 42Q60 27 76 42" fill="none" stroke="#e3c28b" strokeWidth="2"/>
-       </svg>
-       <div className="village-nameplate"><b>{player.nickname}</b><small>{!player.is_alive?"เสียชีวิต":player.is_injured?"บาดเจ็บสาหัส":player.is_me?"คุณ":"ชาวบ้าน"}</small></div>
-       {!player.is_alive&&<span className="village-dead-stamp">DEAD</span>}
-       {player.is_injured&&player.is_alive&&<span className="village-injured-mark">!</span>}
-      </article>;
-     })}
-    </div>
-    <div className="village-story-plaque"><span className="story-wolf-mark">狼</span><div><small>ประกาศจากหมู่บ้าน</small><b>{game.public_state.announcement||phaseInstruction}</b></div><span className="story-scratch">✦</span></div>
-    <div className="village-light-sweep"/>
-   </section>
-   <div className={"werewolf-phase-track "+stage}>
-    <div className={stage==="night"?"active":""}><span>☾</span><b>กลางคืน</b></div><i/>
-    <div className={stage==="day"?"active":""}><span>☀</span><b>กลางวัน</b></div><i/>
-    <div className={stage==="voting"?"active":""}><span>⚖</span><b>โหวต</b></div><i/>
-    <div className={stage==="ended"?"active":""}><span>✦</span><b>ประกาศผล</b></div>
-   </div>
-   {!isSeatedPlayer&&<section className="machine-spectator-status"><div><span className="micro-label">SYSTEM HOST MONITOR</span><b>คุณกำลังดูเกมในฐานะเครื่องกลาง</b><small>หน้าจอนี้แสดงข้อมูลสาธารณะเท่านั้น ไม่มีบทบาทผู้เล่นหรือปุ่มคำสั่งส่วนตัว</small></div><div className="machine-spectator-stats"><span>สถานะ <b>{phaseName}</b></span><span>ผู้เล่นที่ยังอยู่ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>คะแนนที่ส่ง <b>{game.votes_cast}/{living.length}</b></span>}</div></section>}
-   </>}
    {isSeatedPlayer&&<div className="werewolf-layout">
     <section className="werewolf-board-panel">
      <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
