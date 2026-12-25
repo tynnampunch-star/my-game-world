@@ -455,7 +455,7 @@ begin
     v_victim:=v_wolf.target_player_id;
     select nickname into v_target_name from public.players where id=v_victim;
     if v_witch.target_player_id=v_victim then
-      v_announcement:=v_announcement||'แม่มดใช้ยารักษา ช่วยชีวิต '..coalesce(v_target_name,'ผู้เล่นคนหนึ่ง')||' ไว้ได้ ';
+      v_announcement:=v_announcement||'แม่มดใช้ยารักษา ช่วยชีวิต '||coalesce(v_target_name,'ผู้เล่นคนหนึ่ง')||' ไว้ได้ ';
     elsif v_guard_id=v_victim and exists(select 1 from private.werewolf_roles where room_id=p_room_id and player_id=v_guard_id and not first_attack_survived) then
       update private.werewolf_roles set first_attack_survived=true,is_injured=true where room_id=p_room_id and player_id=v_guard_id;
       update public.werewolf_player_public set is_injured=true where room_id=p_room_id and player_id=v_guard_id;
@@ -479,7 +479,7 @@ begin
     select nickname into v_target2_name from public.players where id=v_witch.secondary_target_player_id;
     update private.werewolf_roles set is_alive=false where room_id=p_room_id and player_id=v_witch.secondary_target_player_id;
     update public.werewolf_player_public set is_alive=false where room_id=p_room_id and player_id=v_witch.secondary_target_player_id;
-    v_announcement:=v_announcement||'แม่มดใช้ยาพิษใส่ '..coalesce(v_target2_name,'ผู้เล่นคนหนึ่ง')||' ';
+    v_announcement:=v_announcement||'แม่มดใช้ยาพิษใส่ '||coalesce(v_target2_name,'ผู้เล่นคนหนึ่ง')||' ';
   end if;
 
   if v_witch.actor_player_id is not null and v_witch.action_type='witch' then
