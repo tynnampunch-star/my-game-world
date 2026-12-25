@@ -309,6 +309,9 @@ begin
     order by rp.seat_no limit 1;
     if v_player_id is distinct from v_leader then raise exception 'คืนนี้ตัวแทนหมาป่าเป็นผู้เลือกการกระทำ' using errcode='42501'; end if;
     if p_target_player_id is null or p_target_player_id=v_player_id then raise exception 'กรุณาเลือกเป้าหมายที่ถูกต้อง' using errcode='22023'; end if;
+    if exists(select 1 from private.werewolf_roles wr where wr.room_id=p_room_id and wr.player_id=p_target_player_id and wr.team='werewolf') then
+      raise exception 'หมาป่าไม่สามารถเลือกพวกเดียวกันเป็นเป้าหมายได้' using errcode='22023';
+    end if;
   elsif p_action_type='seer_scan' then
     if v_role.role<>'seer' then raise exception 'คุณไม่ใช่ผู้ทำนาย' using errcode='42501'; end if;
     if p_target_player_id is null or p_secondary_target_player_id is null or p_target_player_id=p_secondary_target_player_id
@@ -397,7 +400,7 @@ begin
     select 1 from private.werewolf_actions where room_id=p_room_id and day_number=v_day and phase='night' and action_type in ('wolf_attack','wolf_frame')
   ) then
     select wr.player_id into v_victim from private.werewolf_roles wr
-    where wr.room_id=p_room_id and wr.is_alive and wr.player_id<>v_wolf.player_id
+    where wr.room_id=p_room_id and wr.is_alive and wr.team='village'
     order by random() limit 1;
     insert into private.werewolf_actions(room_id,day_number,phase,actor_player_id,action_type,target_player_id)
     values(p_room_id,v_day,'night',v_wolf.player_id,case when random()<0.85 then 'wolf_attack' else 'wolf_frame' end,v_victim)
@@ -663,10 +666,6 @@ revoke all on function private.open_werewolf_voting(uuid) from public,anon;
 revoke all on function private.submit_werewolf_vote(uuid,uuid) from public,anon;
 revoke all on function private.resolve_werewolf_vote(uuid) from public,anon;
 grant usage on schema private to authenticated;
-grant execute on function private.werewolf_is_host(uuid) to authenticated;
-grant execute on function private.werewolf_player_id(uuid) to authenticated;
-grant execute on function private.finish_werewolf_game(uuid,text,text) to authenticated;
-grant execute on function private.initialize_werewolf_game(uuid) to authenticated;
 grant execute on function private.get_werewolf_state(uuid) to authenticated;
 grant execute on function private.get_my_werewolf_role(uuid) to authenticated;
 grant execute on function private.submit_werewolf_night_action(uuid,text,uuid,uuid) to authenticated;
