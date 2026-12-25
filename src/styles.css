@@ -515,3 +515,93 @@ button,a,input{touch-action:manipulation}
  .werewolf-hero-content h1{font-size:29px}
  .werewolf-phase-chip{min-width:77px}
 }
+
+
+/* CENTRAL MACHINE — shared 2D game-master board */
+.central-machine-panel{position:relative;margin:0 0 18px;padding:20px;border:1px solid #c6a16e55;border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#17131d,#0d0b12 70%);box-shadow:0 18px 48px #0006}
+.central-machine-panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,#a27b4b12,transparent 56%)}
+.central-machine-header{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
+.central-machine-header h2{margin:5px 0 2px;color:#f4e8d6;font-size:23px}
+.central-machine-header p{margin:0;color:#9d91a2;font-size:10px}
+.machine-eyebrow{color:#caa978;font:8px Orbitron,sans-serif;letter-spacing:1.25px}
+.machine-phase-indicator{min-width:116px;display:grid;grid-template-columns:10px 1fr;align-items:center;column-gap:7px;padding:9px 11px;border:1px solid #b49a704a;border-radius:8px;background:#17131c;color:#ead8b8}
+.machine-indicator-light{width:8px;height:8px;border-radius:50%;background:#b89055;box-shadow:0 0 12px currentColor}
+.machine-phase-indicator b{font-size:11px}
+.machine-phase-indicator small{grid-column:2;color:#95889a;font:7px Orbitron,sans-serif;letter-spacing:1px}
+.machine-phase-indicator.night .machine-indicator-light{background:#a78de9;color:#a78de9}
+.machine-phase-indicator.day .machine-indicator-light{background:#e8c276;color:#e8c276}
+.machine-phase-indicator.voting .machine-indicator-light{background:#dc8d8d;color:#dc8d8d}
+.machine-phase-indicator.ended .machine-indicator-light{background:#8bd4a4;color:#8bd4a4}
+.central-machine-scene{height:440px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #ad8d6552;border-radius:12px;background:radial-gradient(ellipse at 50% 43%,#6a4d793b 0%,transparent 40%),radial-gradient(ellipse at 50% 120%,#a67b3d1b,transparent 55%),linear-gradient(150deg,#171327,#0a101b 65%,#120e1b);transition:background .5s}
+.central-machine-panel.day .central-machine-scene{background:radial-gradient(ellipse at 50% 40%,#e0b96d42 0%,transparent 43%),radial-gradient(ellipse at 50% 110%,#b8864533,transparent 54%),linear-gradient(150deg,#332b35,#1b1c2b 65%,#292033)}
+.central-machine-panel.voting .central-machine-scene{background:radial-gradient(ellipse at 50% 42%,#a64d5944 0%,transparent 42%),linear-gradient(150deg,#251722,#10101b 72%,#21101c)}
+.central-machine-panel.ended .central-machine-scene{background:radial-gradient(ellipse at 50% 42%,#8c744b45 0%,transparent 44%),linear-gradient(150deg,#211d28,#10131b 70%,#191a22)}
+.machine-atmosphere{position:absolute;inset:0;opacity:.75;background-image:radial-gradient(#e4cba844 .8px,transparent .8px),radial-gradient(#e4cba822 .7px,transparent .7px);background-size:47px 47px,71px 71px;background-position:0 0,22px 18px;mask-image:linear-gradient(to bottom,black,transparent 88%)}
+.machine-orbit{position:absolute;left:50%;top:50%;width:min(62%,610px);aspect-ratio:1;border:1px solid #d6b67c24;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 23px #d6b67c08,0 0 0 48px #d6b67c06}
+.machine-orbit-two{width:min(78%,760px);border-style:dashed;border-color:#c9a66b17;transform:translate(-50%,-50%) rotate(-18deg)}
+.machine-table{position:absolute;left:50%;top:50%;width:min(37%,350px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;padding:9px;background:linear-gradient(145deg,#e0c18a,#785634 35%,#d4b47c 54%,#48321e 82%,#c5a36e);box-shadow:0 0 0 3px #241b19,0 0 0 6px #b99a643d,0 18px 55px #000b,0 0 65px #b48a5a2a}
+.machine-table-rim{width:100%;height:100%;padding:9px;border-radius:50%;background:linear-gradient(145deg,#2c1d31,#986f4d 35%,#251a2c 72%,#b18c5d);box-shadow:inset 0 0 0 1px #edcf9a88}
+.machine-table-surface{height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;text-align:center;background:radial-gradient(circle at 50% 35%,#63436c,#21192b 55%,#120f19);box-shadow:inset 0 0 28px #050408,inset 0 0 0 2px #c6a36a55}
+.machine-table-surface>span:first-child{color:#cbb184;font:7px Orbitron,sans-serif;letter-spacing:2px}
+.machine-table-surface>b{color:#f4e5c9;font:700 clamp(12px,1.7vw,19px) Orbitron,sans-serif;letter-spacing:1px;text-shadow:0 2px 14px #d4b47c55}
+.machine-table-core{color:#d7b477;font:700 clamp(12px,1.6vw,18px) Orbitron,sans-serif;letter-spacing:2px}
+.machine-table-core i{color:#f5e4b5;font-style:normal}
+.machine-table-surface>small{color:#a998b2;font:6px Orbitron,sans-serif;letter-spacing:1.2px}
+.central-machine-seat{position:absolute;z-index:2;width:clamp(88px,11vw,126px);min-height:62px;display:flex;align-items:center;gap:7px;padding:8px 7px;border:1px solid #b99b6a88;border-radius:9px;background:linear-gradient(145deg,#241b2d,#111018ed);box-shadow:0 7px 18px #0009;transform:translate(-50%,-50%);color:#f1e5d2}
+.central-machine-seat:before{content:"";position:absolute;inset:3px;border:1px solid #e1c48b17;border-radius:6px;pointer-events:none}
+.central-machine-seat.eliminated{opacity:.52;filter:grayscale(.75);border-color:#966a6a}
+.central-machine-seat.injured{border-color:#d49a5f;box-shadow:0 0 13px #d49a5f25,0 7px 18px #0009}
+.machine-seat-number{position:absolute;top:3px;left:6px;color:#b7a17e;font:6px Orbitron,sans-serif}
+.machine-seat-avatar{width:30px;height:30px;flex:none;display:grid;place-items:center;margin-top:8px;border:1px solid #bd9e6b88;border-radius:50%;background:radial-gradient(circle at 35% 20%,#956da8,#352641 70%);color:#f4e4c7;font:700 11px Orbitron,sans-serif}
+.central-machine-seat.eliminated .machine-seat-avatar{background:#342b30;border-color:#876a6a;color:#b69a9a}
+.machine-seat-info{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px;margin-top:7px}
+.machine-seat-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee2d0;font-size:9px}
+.machine-seat-info small{color:#9f927e;font:6px Orbitron,sans-serif;letter-spacing:.6px}
+.machine-seat-status{position:absolute;right:7px;top:7px;width:5px;height:5px;border-radius:50%;background:#75ce98;box-shadow:0 0 8px #75ce98}
+.central-machine-seat.injured .machine-seat-status{background:#e2a45e;box-shadow:0 0 8px #e2a45e}
+.central-machine-seat.eliminated .machine-seat-status{background:#9d6969;box-shadow:none}
+.machine-scene-caption{position:absolute;left:50%;bottom:8px;display:flex;align-items:center;gap:8px;transform:translateX(-50%);color:#a9977f;font:6px Orbitron,sans-serif;letter-spacing:1.4px;white-space:nowrap}
+.machine-scene-caption span{width:23px;height:1px;background:#b99a6b66}
+.machine-console{position:relative;display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:11px;padding:12px 14px;border:1px solid #c4a06a35;border-radius:8px;background:linear-gradient(100deg,#241c29,#15121b)}
+.machine-console-message{display:flex;min-width:0;flex-direction:column;gap:4px}
+.machine-console-kicker{color:#cba977;font-size:8px}
+.machine-console-message b{color:#e8dccb;font-size:10px;line-height:1.6;font-weight:500}
+.machine-console-stats{display:flex;flex:none;gap:13px;color:#a99aab;font-size:9px}
+.machine-console-stats span{white-space:nowrap}
+.machine-console-stats b{color:#ead4ae;font:11px Orbitron,sans-serif}
+.machine-host-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:11px 12px;border:1px solid #c8a36d47;border-radius:8px;background:#4a35211c}
+.machine-host-controls>span{color:#b8a58a;font-size:9px;line-height:1.6}
+.machine-command-button{min-height:40px;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border:1px solid #d3b27b;border-radius:7px;background:linear-gradient(110deg,#9b7441,#624526);color:#fff1d7;font-size:10px;box-shadow:0 6px 18px #0004}
+.machine-command-button:disabled{opacity:.42;cursor:not-allowed}
+.machine-game-result{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;padding:12px;border:1px solid #c5a36b55;border-radius:8px;background:#8c6a3520}
+.machine-game-result b{color:#f1d79f;font-size:15px}
+.machine-game-result span{color:#b6a58b;font-size:9px}
+@media(max-width:700px){
+ .central-machine-panel{padding:13px;margin-bottom:13px}
+ .central-machine-header h2{font-size:19px}
+ .central-machine-header p{font-size:8px}
+ .machine-eyebrow{font-size:6px;letter-spacing:.8px}
+ .machine-phase-indicator{min-width:88px;padding:7px}
+ .machine-phase-indicator b{font-size:9px}
+ .central-machine-scene{height:370px}
+ .machine-orbit{width:75%}
+ .machine-orbit-two{width:92%}
+ .machine-table{width:40%;padding:5px}
+ .machine-table-rim{padding:5px}
+ .machine-table-surface{gap:4px}
+ .machine-table-surface>span:first-child{font-size:5px;letter-spacing:1px}
+ .machine-table-surface>b{font-size:10px}
+ .machine-table-core{font-size:10px}
+ .machine-table-surface>small{font-size:4px}
+ .central-machine-seat{width:clamp(78px,24vw,94px);min-height:53px;padding:5px;gap:4px}
+ .machine-seat-avatar{width:23px;height:23px;font-size:9px}
+ .machine-seat-info b{font-size:7px}
+ .machine-seat-info small{font-size:5px}
+ .machine-seat-number{font-size:5px}
+ .machine-console{align-items:flex-start;flex-direction:column;gap:8px;padding:10px}
+ .machine-console-stats{font-size:8px}
+ .machine-host-controls{align-items:stretch;flex-direction:column}
+ .machine-host-controls>span{font-size:8px}
+ .machine-command-button{width:100%}
+ .machine-game-result{align-items:flex-start;flex-direction:column;gap:4px}
+}
