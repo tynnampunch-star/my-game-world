@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#5f7898"/><stop offset=".5" stop-color="#d2a77d"/><stop offset="1" stop-color="#e6c49b"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff5d5"/><stop offset=".7" stop-color="#f3d59b"/><stop offset="1" stop-color="#dca96c"/></radialGradient>
+ <linearGradient id="mount" x2="0" y2="1"><stop stop-color="#68715e"/><stop offset="1" stop-color="#35423d"/></linearGradient>
+ <linearGradient id="forest" x2="0" y2="1"><stop stop-color="#425d47"/><stop offset="1" stop-color="#1b2f2b"/></linearGradient>
+ <linearGradient id="mist"><stop stop-color="#fff0d8" stop-opacity="0"/><stop offset=".5" stop-color="#fff0d8" stop-opacity=".48"/><stop offset="1" stop-color="#fff0d8" stop-opacity="0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="32"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1240" cy="190" r="145" fill="#ffe5ae" opacity=".33" filter="url(#glow)"/>
+<circle cx="1240" cy="190" r="82" fill="url(#sun)"/>
+<path d="M0 520 160 368 255 450 430 290 590 485 755 340 905 480 1090 320 1240 475 1400 350 1600 500V900H0Z" fill="url(#mount)" opacity=".85"/>
+<path d="M0 585 190 450 340 560 500 408 680 590 850 430 1020 580 1200 435 1380 585 1530 450 1600 525V900H0Z" fill="#53624d" opacity=".95"/>
+<path d="M0 625 Q250 550 470 635T900 610T1300 620T1600 590V900H0Z" fill="#344c3d"/>
+<g fill="#1b322d">
+<path d="M0 250 85 390 50 390 120 520 90 520 165 645H0Z"/><path d="M160 300 220 420 190 420 270 555 235 555 320 680H160Z"/>
+<path d="M1460 200 1395 360 1430 360 1340 520 1375 520 1285 665H1600V200Z"/>
+<path d="M1280 275 1230 410 1255 410 1180 555 1205 555 1130 690H1320Z"/>
+</g>
+<g fill="#31533e"><path d="M60 390 10 500H40L-10 600H100L55 500H85Z"/><path d="M300 440 245 560H275L220 670H350L300 560H330Z"/><path d="M1510 390 1450 520H1480L1415 650H1560L1505 520H1540Z"/></g>
+<g fill="#e9d8b1" opacity=".42"><ellipse cx="800" cy="735" rx="760" ry="70"/><ellipse cx="350" cy="805" rx="470" ry="62"/><ellipse cx="1360" cy="790" rx="390" ry="55"/></g>
+<path d="M-100 730 Q260 675 520 750T1060 730T1700 720" stroke="url(#mist)" stroke-width="95" fill="none" opacity=".72"/>
+<path d="M-80 810 Q250 760 540 825T1160 805T1700 790" stroke="url(#mist)" stroke-width="70" fill="none" opacity=".55"/>
+<rect width="1600" height="900" fill="none" stroke="#f1d39e" stroke-opacity=".18" stroke-width="8"/>
+</svg>
