@@ -144,8 +144,14 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:str
      <div><span className="machine-eyebrow">AUTOMATED GAME MASTER · 2D CENTRAL BOARD</span><h2>เครื่องกลาง</h2><p>กระดานควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</p></div>
      <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")}</small></div>
     </div>
-    <div className="central-machine-scene" aria-label="กระดานเครื่องกลางแสดงผู้เล่นรอบโต๊ะ">
+    <div className={"central-machine-scene "+stage} aria-label="กระดานเครื่องกลางแสดงผู้เล่นรอบโต๊ะ">
+     <img className="machine-scene-art" src={stage==="day"?"/images/werewolf-day.svg":"/images/werewolf-night.svg"} alt="" aria-hidden="true"/>
+     <div className="machine-scene-vignette"/>
      <div className="machine-atmosphere"/>
+     <div className="machine-aurora"/>
+     <div className="machine-fog-layer"><i/><i/><i/></div>
+     <div className="machine-spark-layer">{Array.from({length:18},(_,i)=><i key={i} style={{left:((i*47)%97)+"%",top:((i*29)%86)+"%",animationDelay:((i%7)*-.7)+"s"}}/>)}</div>
+     <div className="machine-rune-circle"><span>ᚷ</span><span>✦</span><span>ᚹ</span><span>✧</span></div>
      <div className="machine-orbit machine-orbit-one"/>
      <div className="machine-orbit machine-orbit-two"/>
      <div className="machine-table">
@@ -162,7 +168,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:str
       const seatTop=50+Math.sin(angle)*36;
       return <article key={player.player_id} className={"central-machine-seat "+(!player.is_alive?"eliminated":"")+(player.is_injured?" injured":"")} style={{left:seatLeft+"%",top:seatTop+"%"}}>
        <span className="machine-seat-number">{String(player.seat_no||index+1).padStart(2,"0")}</span>
-       <span className="machine-seat-avatar">{player.is_alive?player.nickname.slice(0,1).toUpperCase():"×"}</span>
+       <span className={"machine-seat-avatar "+(!player.is_alive?"dead":"")}><span>{player.is_alive?player.nickname.slice(0,1).toUpperCase():"×"}</span></span>
        <span className="machine-seat-info"><b>{player.nickname}</b><small>{!player.is_alive?"ELIMINATED":player.is_injured?"INJURED":player.is_bot?"BOT":player.is_host?"HOST":"ALIVE"}</small></span>
        <i className="machine-seat-status"/>
       </article>;
