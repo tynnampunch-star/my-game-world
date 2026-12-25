@@ -85,7 +85,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:str
    .on("postgres_changes",{event:"*",schema:"public",table:"game_sessions",filter:"room_id=eq."+roomId},()=>{void refresh();})
    .on("postgres_changes",{event:"*",schema:"public",table:"werewolf_player_public",filter:"room_id=eq."+roomId},()=>{void refresh();})
    .subscribe();
-  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:roomId}).then(()=>void refresh()).catch(()=>void refresh());},3000);
+  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:roomId}).then(()=>{void refresh();});},3000);
   return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[roomId,refresh]);
  useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");},[roomId]);
@@ -361,7 +361,7 @@ export default function App(){
    .on("postgres_changes",{event:"*",schema:"public",table:"game_rooms",filter:"id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .on("postgres_changes",{event:"*",schema:"public",table:"room_players",filter:"room_id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .subscribe();
-  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:activeRoomId}).then(()=>void refreshRoom(activeRoomId)).catch(()=>void refreshRoom(activeRoomId));},3000);
+  const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:activeRoomId}).then(()=>{void refreshRoom(activeRoomId);});},3000);
   return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[activeRoomId,refreshRoom]);
  useEffect(()=>{
