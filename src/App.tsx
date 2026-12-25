@@ -42,7 +42,7 @@ export default function App(){
  const [games,setGames]=useState(fallbackGames),[dbState,setDbState]=useState<"loading"|"connected"|"offline">("loading");
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
  const [showCreateRoom,setShowCreateRoom]=useState(false),[selectedGameSlug,setSelectedGameSlug]=useState("werewolf"),[maxPlayersChoice,setMaxPlayersChoice]=useState(8);
- const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[roomLoading,setRoomLoading]=useState(false),[currentPlayerId,setCurrentPlayerId]=useState<string|null>(null);
+ const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[currentPlayerId,setCurrentPlayerId]=useState<string|null>(null);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
  const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
  const [profile,setProfile]=useState<Profile|null>(null),[profileLoaded,setProfileLoaded]=useState(false);
@@ -140,8 +140,7 @@ export default function App(){
   setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setShowAccount(false);playSuccess();setNotice("บันทึกชื่อผู้เล่นแล้ว");
  }
  const refreshRoom=useCallback(async(id:string,showError=false)=>{
-  if(!supabase)return;
-  if(showError)setRoomLoading(true);
+  if(!supabase||!userId)return;
   try{
    const {data:room,error:roomError}=await supabase.from("game_rooms")
     .select("id,room_code,status,max_players,host_player_id,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
@@ -158,17 +157,18 @@ export default function App(){
    setActiveRoomData({...room,game:gameValue,players:(members??[]) as unknown as RoomPlayerRow[]} as RoomData);
   }catch(error){
    if(showError)setNotice("โหลดข้อมูลห้องไม่สำเร็จ: "+(error instanceof Error?error.message:"กรุณาลองใหม่"));
-  }finally{if(showError)setRoomLoading(false);}
- },[]);
+  }
+ },[userId]);
  useEffect(()=>{
-  if(!activeRoomId||!supabase)return;
+  const client=supabase;
+  if(!activeRoomId||!client)return;
   void refreshRoom(activeRoomId,true);
-  const channel=supabase.channel("mwg-room-"+activeRoomId)
+  const channel=client.channel("mwg-room-"+activeRoomId)
    .on("postgres_changes",{event:"*",schema:"public",table:"game_rooms",filter:"id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .on("postgres_changes",{event:"*",schema:"public",table:"room_players",filter:"room_id=eq."+activeRoomId},()=>{void refreshRoom(activeRoomId);})
    .subscribe();
   const timer=window.setInterval(()=>{void refreshRoom(activeRoomId);},4000);
-  return()=>{window.clearInterval(timer);void supabase.removeChannel(channel);};
+  return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[activeRoomId,refreshRoom]);
  useEffect(()=>{
   const code=new URLSearchParams(window.location.search).get("room");
