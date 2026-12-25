@@ -4,9 +4,15 @@ import type { Session } from "@supabase/supabase-js";
 import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
   Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2,
-  UserRound, LogOut, Mail, LockKeyhole, ShieldCheck
+  UserRound, LogOut, Mail, LockKeyhole, ShieldCheck, AudioWaveform, Music2,
+  Volume2, VolumeX, SlidersHorizontal, EyeOff
 } from "lucide-react";
 import { isSupabaseConfigured, loadPublishedGames, supabase, type Game } from "./lib/supabase";
+import {
+  getAudioSettings, unlockAudio, playUiClick, playSuccess, playNotification, playWhoosh,
+  setMusicEnabled, setMusicVolume, setSfxVolume, setEffectsEnabled, setReducedMotion,
+  type AudioSettings
+} from "./lib/audio";
 
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
@@ -40,9 +46,14 @@ export default function App(){
  const [authMode,setAuthMode]=useState<AuthMode>("login");
  const [authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authNickname,setAuthNickname]=useState("");
  const [authBusy,setAuthBusy]=useState(false);
+ const [audioSettings,setAudioSettings]=useState<AudioSettings>(()=>getAudioSettings());
+ const [showAudio,setShowAudio]=useState(false);
  const appShellRef=useRef<HTMLDivElement|null>(null);
  const userId=session?.user.id??null;
 
+ useEffect(()=>{
+  if(notice) playNotification();
+ },[notice]);
  useEffect(()=>{
   const sync=()=>{setIsFullscreen(Boolean(document.fullscreenElement));if(document.fullscreenElement)setIsImmersive(false);};
   document.addEventListener("fullscreenchange",sync);
@@ -109,7 +120,7 @@ export default function App(){
    if(error){setNotice("บันทึกชื่อสมาชิกไม่สำเร็จ: "+error.message);return;}
    setProfile(prev=>({...prev,nickname:clean,avatar_url:prev?.avatar_url??null}));
   }
-  setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setShowAccount(false);setNotice("บันทึกชื่อผู้เล่นแล้ว");
+  setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setShowAccount(false);playSuccess();setNotice("บันทึกชื่อผู้เล่นแล้ว");
  }
  function openGame(g:GameCard){setNotice(g.status==="soon"?"เกมนี้กำลังเตรียมเปิดให้เล่น":"เลือกเกม "+g.title+" แล้ว — ระบบสร้างห้องและเล่นเกมจะเชื่อมต่อในขั้นถัดไป");}
  function joinRoom(){if(roomCode.trim().length!==6){setNotice("รหัสห้องต้องมี 6 ตัวอักษร");return;}setNotice("รับรหัสห้อง "+roomCode.toUpperCase()+" แล้ว — ระบบเข้าห้องกำลังพัฒนา");setShowJoin(false);}
@@ -134,12 +145,12 @@ export default function App(){
     const {data,error}=await supabase.auth.signUp({email,password:authPassword,options:{data:{nickname:clean},emailRedirectTo:window.location.origin}});
     if(error)throw error;
     setAuthPassword("");
-    if(data.session){setShowAuth(false);setNotice("สมัครสมาชิกสำเร็จ ยินดีต้อนรับสู่ MY GAME WORLD");}
+    if(data.session){setShowAuth(false);playSuccess();setNotice("สมัครสมาชิกสำเร็จ ยินดีต้อนรับสู่ MY GAME WORLD");}
     else{setAuthMode("login");setNotice("สมัครบัญชีแล้ว กรุณาตรวจอีเมลเพื่อยืนยันบัญชีก่อนเข้าสู่ระบบ");}
    }else if(authMode==="login"){
     const {error}=await supabase.auth.signInWithPassword({email,password:authPassword});
     if(error)throw error;
-    setShowAuth(false);setAuthPassword("");setNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
+    setShowAuth(false);setAuthPassword("");playSuccess();setNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
    }else if(authMode==="recover"){
     const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
     if(error)throw error;
@@ -159,33 +170,50 @@ export default function App(){
   const {error}=await supabase.auth.signOut();
   setShowAccount(false);
   if(error)setNotice("ออกจากระบบไม่สำเร็จ: "+error.message);
-  else{setProfile(null);setNotice("ออกจากระบบแล้ว");}
+  else{setProfile(null);playSuccess();setNotice("ออกจากระบบแล้ว");}
  }
- function openAuth(mode:AuthMode){setAuthMode(mode);setAuthPassword("");setShowAuth(true);setShowAccount(false);}
+ function openAuth(mode:AuthMode){setAuthMode(mode);setAuthPassword("");setShowAuth(true);setShowAccount(false);playWhoosh();}
+ function refreshAudioSettings(){setAudioSettings(getAudioSettings());}
+ function updateMusicEnabled(value:boolean){setMusicEnabled(value);refreshAudioSettings();}
+ function updateMusicVolume(value:number){setMusicVolume(value);refreshAudioSettings();}
+ function updateSfxVolume(value:number){setSfxVolume(value);refreshAudioSettings();}
+ function updateEffects(value:boolean){setEffectsEnabled(value);refreshAudioSettings();}
+ function updateReducedMotion(value:boolean){setReducedMotion(value);refreshAudioSettings();}
 
- return <div ref={appShellRef} className={isImmersive?"app-shell immersive":"app-shell"}>
+ return <div ref={appShellRef} className={["app-shell",isImmersive?"immersive":"",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element && event.target.closest("button,a"))playUiClick();}}>
   <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
   <header className="topbar">
    <a className="brand" href="#home"><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
    <nav className={mobileMenu?"nav-links open":"nav-links"}><a className="active" href="#home" onClick={()=>setMobileMenu(false)}>หน้าหลัก</a><a href="#games" onClick={()=>setMobileMenu(false)}>เกมทั้งหมด</a><a href="#recent" onClick={()=>setMobileMenu(false)}>เล่นล่าสุด</a><a href="#about" onClick={()=>setMobileMenu(false)}>เกี่ยวกับเรา</a></nav>
    <div className="top-actions">
+    <button className="audio-top" type="button" onClick={()=>setShowAudio(v=>!v)} aria-expanded={showAudio} title="ตั้งค่าเสียงและเอฟเฟกต์"><AudioWaveform size={17}/><span>เสียง</span></button>
     <button className="fullscreen-toggle" type="button" onClick={toggleFullscreen} aria-label={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"} aria-pressed={isFullscreen||isImmersive} title={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"}>{isFullscreen||isImmersive?<Minimize2 size={17}/>:<Maximize2 size={17}/>}<span>{isFullscreen||isImmersive?"ออกเต็มจอ":"เต็มจอ"}</span></button>
     <button className="account-top" type="button" disabled={!authReady} onClick={()=>{if(session){setDraftName(nickname);setShowAccount(true);}else openAuth("login");}}><UserRound size={16}/><span>{!authReady?"...":session?(profile?.nickname||nickname):"สมาชิก"}</span></button>
     <button className="join-top" onClick={()=>setShowJoin(true)}>เข้าร่วมห้อง <ArrowUpRight size={15}/></button>
     <button className="mobile-toggle" aria-label="เปิดเมนู" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
    </div>
   </header>
+  {showAudio&&<section className="audio-panel" aria-label="ตั้งค่าเสียงและเอฟเฟกต์">
+   <div className="audio-panel-head"><span><SlidersHorizontal size={16}/> ตั้งค่าเสียงและเอฟเฟกต์</span><button type="button" aria-label="ปิดการตั้งค่าเสียง" onClick={()=>setShowAudio(false)}><X size={17}/></button></div>
+   <label className="audio-switch-row"><span><Music2 size={16}/> เพลงพื้นหลัง</span><input type="checkbox" checked={audioSettings.musicEnabled} onChange={e=>updateMusicEnabled(e.target.checked)}/></label>
+   <label className="audio-range-row"><span>ระดับเพลง <b>{Math.round(audioSettings.musicVolume*100)}%</b></span><input aria-label="ระดับเสียงเพลง" type="range" min="0" max="1" step="0.01" value={audioSettings.musicVolume} onChange={e=>updateMusicVolume(Number(e.target.value))}/></label>
+   <label className="audio-range-row"><span><Volume2 size={15}/> เสียงเอฟเฟกต์ <b>{Math.round(audioSettings.sfxVolume*100)}%</b></span><input aria-label="ระดับเสียงเอฟเฟกต์" type="range" min="0" max="1" step="0.01" value={audioSettings.sfxVolume} onChange={e=>updateSfxVolume(Number(e.target.value))}/></label>
+   <label className="audio-switch-row"><span><Sparkles size={16}/> เอฟเฟกต์ภาพและเสียง</span><input type="checkbox" checked={audioSettings.effectsEnabled} onChange={e=>updateEffects(e.target.checked)}/></label>
+   <label className="audio-switch-row"><span><EyeOff size={16}/> ลดการเคลื่อนไหว</span><input type="checkbox" checked={audioSettings.reducedMotion} onChange={e=>updateReducedMotion(e.target.checked)}/></label>
+   <button className="audio-test" type="button" onClick={()=>playSuccess()}>ทดสอบเสียง <ChevronRight size={15}/></button>
+   <p>เพลงจะเริ่มหลังแตะหรือกดหน้าจอครั้งแรก ตามข้อจำกัดการเล่นเสียงของเบราว์เซอร์</p>
+  </section>}
   <main id="home">
-   <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="pulse-dot"/> YOUR WORLD. YOUR GAME. YOUR RULES.</div><h1>เข้าสู่โลกของ<br/><span>เกมที่เล่นด้วยกัน</span></h1><p className="hero-desc">รวมเกมสนุก ๆ ที่จะทำให้ทุกคืนกับเพื่อนของคุณ<br className="desktop-break"/> กลายเป็นเรื่องราวที่ไม่มีวันลืม</p><div className="hero-buttons"><a className="primary-btn" href="#games">เลือกเกมเลย <ChevronRight size={18}/></a><button className="secondary-btn" onClick={()=>setShowJoin(true)}>มีรหัสห้องอยู่แล้ว</button></div><div className="hero-stats"><div><b>02</b><span>GAMES AVAILABLE</span></div><i/><div><b>∞</b><span>FUN MOMENTS</span></div><i/><div><b>FREE</b><span>ALWAYS</span></div></div></div>
-    <div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-emblem"><div className="emblem-inner"><Gamepad2 size={86} strokeWidth={1.1}/><span>MGW</span></div></div><div className="floating-chip chip-one"><span className="chip-icon purple"><Users size={15}/></span><span><b>PLAY TOGETHER</b><small>Connect with friends</small></span></div><div className="floating-chip chip-two"><span className="chip-icon gold"><Sparkles size={15}/></span><span><b>ENDLESS FUN</b><small>New games await</small></span></div><div className="visual-caption">EST. FOR THE PLAYERS</div></div>
+   <section className="hero hero-enhanced"><div className="hero-copy"><div className="eyebrow"><span className="pulse-dot"/> YOUR WORLD. YOUR GAME. YOUR RULES.</div><h1>เข้าสู่โลกของ<br/><span>เกมที่เล่นด้วยกัน</span></h1><p className="hero-desc">รวมเกมสนุก ๆ ที่จะทำให้ทุกคืนกับเพื่อนของคุณ<br className="desktop-break"/> กลายเป็นเรื่องราวที่ไม่มีวันลืม</p><div className="hero-buttons"><a className="primary-btn" href="#games">เลือกเกมเลย <ChevronRight size={18}/></a><button className="secondary-btn" onClick={()=>setShowJoin(true)}>มีรหัสห้องอยู่แล้ว</button></div><div className="hero-stats"><div><b>02</b><span>GAMES AVAILABLE</span></div><i/><div><b>∞</b><span>FUN MOMENTS</span></div><i/><div><b>FREE</b><span>ALWAYS</span></div></div></div>
+    <div className="hero-visual"><img className="portal-art" src="/images/portal-nebula.svg" alt="" aria-hidden="true"/><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-emblem"><div className="emblem-inner"><Gamepad2 size={86} strokeWidth={1.1}/><span>MGW</span></div></div><div className="floating-chip chip-one"><span className="chip-icon purple"><Users size={15}/></span><span><b>PLAY TOGETHER</b><small>Connect with friends</small></span></div><div className="floating-chip chip-two"><span className="chip-icon gold"><Sparkles size={15}/></span><span><b>ENDLESS FUN</b><small>New games await</small></span></div><div className="visual-caption">EST. FOR THE PLAYERS</div></div>
    </section>
    <section className="welcome-strip"><div className="welcome-left"><div className="avatar">{session?<ShieldCheck size={19}/>:<Gamepad2 size={19}/>}</div><div><span className="micro-label">{session?"MEMBER ACCOUNT":"GUEST PLAYER"}</span><b>{nickname}</b></div></div><div className="welcome-right">{editingName?<div className="name-edit"><input value={draftName} maxLength={18} placeholder="ชื่อเล่น 1–18 ตัวอักษร" onChange={e=>setDraftName(e.target.value)}/><button onClick={saveName}>บันทึก</button></div>:<button className="text-action" onClick={()=>{setDraftName(nickname==="PLAYER"?"":nickname);setEditingName(true)}}>เปลี่ยนชื่อผู้เล่น <ChevronRight size={14}/></button>}<span className="divider-v"/><span className="connection"><i className={dbState==="connected"?"online":dbState==="offline"?"offline":"waiting"}/>{dbState==="connected"?"CONNECTED":dbState==="offline"?"LOCAL PREVIEW":"CONNECTING"}</span></div></section>
    <section id="games" className="games-section"><div className="section-heading"><div><div className="eyebrow"><span className="tiny-line"/> THE PLAYGROUND</div><h2>เลือกเกมของคุณ<span>.</span></h2><p>หนึ่งโลก หลายเกม ความสนุกไม่มีขีดจำกัด</p></div><div className="game-count"><b>{String(games.filter(g=>g.status==="live").length).padStart(2,"0")}</b><span>AVAILABLE<br/>GAMES</span></div></div>
     <div className="game-tools"><div className="category-tabs">{["ทั้งหมด","เกมปาร์ตี้","สืบสวน","เกมใหม่"].map(c=><button key={c} className={activeCategory===c?"selected":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาเกม..."/></label></div>
-    <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"เข้าสู่เกม":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
+    <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><img className="game-art-img" src={g.id==="werewolf"?"/images/werewolf-cover.svg":g.id==="cs-files"?"/images/cs-files-cover.svg":"/images/portal-nebula.svg"} alt="" aria-hidden="true"/><div className="game-art-scrim"/><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"เข้าสู่เกม":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
     {filtered.length===0&&<div className="empty-state">ไม่พบเกมที่ค้นหา ลองใช้คำค้นอื่นดูนะ</div>}
    </section>
-   <section id="recent" className="lower-panel"><div className="lower-icon"><Clock3 size={21}/></div><div><span className="micro-label">YOUR GAME HISTORY</span><h3>ทุกการเล่น คือความทรงจำ</h3><p>ประวัติการเล่นจะแสดงที่นี่เมื่อเริ่มเล่นเกม</p></div><span className="history-empty">NO ACTIVITY YET</span></section>
+   <section id="recent" className="lower-panel"><img className="lobby-preview-art" src="/images/lobby-scene.svg" alt="" aria-hidden="true"/><div className="lower-icon"><Clock3 size={21}/></div><div><span className="micro-label">YOUR GAME HISTORY</span><h3>ทุกการเล่น คือความทรงจำ</h3><p>ประวัติการเล่นจะแสดงที่นี่เมื่อเริ่มเล่นเกม</p></div><span className="history-empty">NO ACTIVITY YET</span></section>
    <footer id="about"><div className="footer-brand"><span className="brand-mark"><Gamepad2 size={19}/></span><b>MY GAME WORLD</b></div><span>MADE FOR FRIENDS. BUILT FOR FUN.</span><span>© 2026 MY GAME WORLD</span></footer>
   </main>
   {notice&&<div className="toast" role="status">{notice}<button aria-label="ปิด" onClick={()=>setNotice("")}><X size={15}/></button></div>}
