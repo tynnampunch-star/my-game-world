@@ -139,6 +139,45 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
     <div className={"werewolf-phase-chip "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚑":"★"}</span><b>{phaseName}</b><small>{living.length} คนยังมีชีวิต</small></div>
    </section>
    <section className="werewolf-announcement"><span className="announcement-icon"><Sparkles size={18}/></span><div><span className="micro-label">ประกาศจากกระดานกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b>{framed&&stage!=="night"&&<small>ผู้ถูกใส่ร้าย: {framed.nickname}</small>}</div></section>
+   <section className={"central-machine-panel " + stage}>
+    <div className="central-machine-header">
+     <div><span className="machine-eyebrow">AUTOMATED GAME MASTER · 2D CENTRAL BOARD</span><h2>เครื่องกลาง</h2><p>กระดานควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</p></div>
+     <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")}</small></div>
+    </div>
+    <div className="central-machine-scene" aria-label="กระดานเครื่องกลางแสดงผู้เล่นรอบโต๊ะ">
+     <div className="machine-atmosphere"/>
+     <div className="machine-orbit machine-orbit-one"/>
+     <div className="machine-orbit machine-orbit-two"/>
+     <div className="machine-table">
+      <div className="machine-table-rim"><div className="machine-table-surface">
+       <span className="machine-table-mark">MY GAME WORLD</span>
+       <b>GAME MASTER</b>
+       <span className="machine-table-core">MWG <i>✦</i> CORE</span>
+       <small>{stage==="night"?"THE VILLAGE SLEEPS":stage==="day"?"THE VILLAGE AWAKENS":stage==="voting"?"VOTE IN PROGRESS":"GAME COMPLETE"}</small>
+      </div></div>
+     </div>
+     {players.map((player,index)=>{
+      const angle=(Math.PI*2*index)/Math.max(players.length,1);
+      const seatLeft=50+Math.cos(angle)*36;
+      const seatTop=50+Math.sin(angle)*36;
+      return <article key={player.player_id} className={"central-machine-seat "+(!player.is_alive?"eliminated":"")+(player.is_injured?" injured":"")} style={{left:seatLeft+"%",top:seatTop+"%"}}>
+       <span className="machine-seat-number">{String(player.seat_no||index+1).padStart(2,"0")}</span>
+       <span className="machine-seat-avatar">{player.is_alive?player.nickname.slice(0,1).toUpperCase():"×"}</span>
+       <span className="machine-seat-info"><b>{player.nickname}</b><small>{!player.is_alive?"ELIMINATED":player.is_injured?"INJURED":player.is_bot?"BOT":player.is_host?"HOST":"ALIVE"}</small></span>
+       <i className="machine-seat-status"/>
+      </article>;
+     })}
+     <div className="machine-scene-caption"><span/> LIVE VILLAGE STATUS <span/></div>
+    </div>
+    <div className="machine-console">
+     <div className="machine-console-message"><span className="machine-console-kicker">ประกาศจากเครื่องกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b></div>
+     <div className="machine-console-stats"><span>ผู้เล่นเหลือ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>ลงคะแนน <b>{game.votes_cast}/{living.length}</b></span>}</div>
+    </div>
+    {isHost&&stage==="night"&&<div className="machine-host-controls"><span>HOST CONTROL · ตรวจสอบว่าผู้เล่นส่งคำสั่งลับครบแล้ว</span><button className="machine-command-button" disabled={busy} onClick={()=>void callRpc("resolve_werewolf_night",{p_room_id:roomId},"ประกาศผลคืนเมื่อคืนแล้ว")}>สรุปกลางคืน / เปิดฉากเช้า <ChevronRight size={16}/></button></div>}
+    {isHost&&stage==="day"&&<div className="machine-host-controls"><span>HOST CONTROL · เมื่อทุกคนอภิปรายเสร็จแล้ว</span><button className="machine-command-button" disabled={busy} onClick={()=>void callRpc("open_werewolf_voting",{p_room_id:roomId},"เปิดช่วงลงคะแนนแล้ว")}>เปิดช่วงลงคะแนน <ChevronRight size={16}/></button></div>}
+    {isHost&&stage==="voting"&&<div className="machine-host-controls"><span>HOST CONTROL · ต้องได้รับคะแนนมากกว่าครึ่งหนึ่งของผู้เล่นที่ยังมีชีวิต ({voteThreshold} เสียง)</span><button className="machine-command-button" disabled={busy||game.votes_cast<voteThreshold} onClick={()=>void callRpc("resolve_werewolf_vote",{p_room_id:roomId},"สรุปผลการโหวตแล้ว")}>สรุปผลโหวต <ChevronRight size={16}/></button></div>}
+    {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
+   </section>
    <div className="werewolf-layout">
     <section className="werewolf-board-panel">
      <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
@@ -180,8 +219,7 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
        {myRole?.role==="villager"&&<div className="action-waiting">คืนนี้คุณไม่มีพลังพิเศษ รอฟังประกาศจากกระดานกลาง</div>}
        {myRole?.role==="witch"&&!myRole.night_action&&<button className="werewolf-pass-action" disabled={busy} onClick={()=>void callRpc("submit_werewolf_night_action",{p_room_id:roomId,p_action_type:"witch_pass",p_target_player_id:null,p_secondary_target_player_id:null},"ผ่านการใช้ยาในคืนนี้แล้ว")}>ผ่านคืนนี้ / เก็บยาไว้</button>}
        </>}
-      </div>:stage==="day"?<div className="werewolf-action-content"><p className="action-help">พูดคุยกับเพื่อนในวงตามประกาศกลางเกม เมื่อพร้อมแล้ว Host สามารถเปิดการโหวตได้</p>{myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}{isHost&&<button className="werewolf-submit-action" disabled={busy} onClick={()=>void callRpc("open_werewolf_voting",{p_room_id:roomId},"เปิดช่วงลงคะแนนแล้ว")}>เปิดโหวต <ChevronRight size={16}/></button>}</div>:stage==="voting"?<div className="werewolf-action-content"><p className="action-help">เลือกคนที่สงสัย หรือเลือกงดออกเสียง คะแนนที่ต้องส่งมากกว่าเกินครึ่งของผู้ที่ยังมีชีวิต ({voteThreshold} เสียง)</p><div className="target-grid">{living.filter(p=>!p.is_me).map(p=><button key={p.player_id} className={voteTarget===p.player_id?"selected":""} onClick={()=>setVoteTarget(p.player_id)}>{p.nickname}</button>)}</div><button className={"werewolf-pass-action "+(voteTarget==="skip"?"selected":"")} onClick={()=>setVoteTarget("skip")}>งดออกเสียง</button><button className="werewolf-submit-action" disabled={busy||(!voteTarget&&!myRole?.vote_action)} onClick={()=>void callRpc("submit_werewolf_vote",{p_room_id:roomId,p_target_player_id:voteTarget&&voteTarget!=="skip"?voteTarget:null},"ส่งคะแนนแล้ว")}>{myRole?.vote_action?"เปลี่ยนคะแนน":"ยืนยันคะแนน"} <ChevronRight size={16}/></button>{myRole?.vote_action&&<div className="action-submitted">ส่งคะแนนแล้ว · สามารถแก้ไขก่อน Host สรุปได้</div>}{isHost&&<div className="host-vote-summary"><span>ส่งแล้ว {game.votes_cast} / {living.length} คน</span><button disabled={busy||game.votes_cast<voteThreshold} onClick={()=>void callRpc("resolve_werewolf_vote",{p_room_id:roomId},"สรุปผลการโหวตแล้ว")}>สรุปผลโหวต</button></div>}</div>:stage==="ended"?<div className="werewolf-ended-summary"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><p>{game.public_state.announcement}</p><button onClick={onLeave}>กลับไปหน้าเลือกเกม</button></div>:<div className="action-waiting">กำลังเตรียมเกม...</div>}
-      {stage==="night"&&isHost&&<button className="host-advance-button" disabled={busy} onClick={()=>void callRpc("resolve_werewolf_night",{p_room_id:roomId},"ประกาศผลคืนเมื่อคืนแล้ว")}>สรุปกลางคืน / ประกาศเช้า <ChevronRight size={16}/></button>}
+      </div>:stage==="day"?<div className="werewolf-action-content"><p className="action-help">พูดคุยกับเพื่อนในวงตามประกาศกลางเกม เมื่อพร้อมแล้ว Host สามารถเปิดการโหวตได้</p>{myRole?.seer_result?.players&&<div className="seer-private-result"><b><EyeOff size={14}/> ผลทำนายส่วนตัว</b>{myRole.seer_result.players.map((p,i)=><span key={i}>{p.nickname}: {p.result}</span>)}</div>}{isHost&&}</div>:stage==="voting"?<div className="werewolf-action-content"><p className="action-help">เลือกคนที่สงสัย หรือเลือกงดออกเสียง คะแนนที่ต้องส่งมากกว่าเกินครึ่งของผู้ที่ยังมีชีวิต ({voteThreshold} เสียง)</p><div className="target-grid">{living.filter(p=>!p.is_me).map(p=><button key={p.player_id} className={voteTarget===p.player_id?"selected":""} onClick={()=>setVoteTarget(p.player_id)}>{p.nickname}</button>)}</div><button className={"werewolf-pass-action "+(voteTarget==="skip"?"selected":"")} onClick={()=>setVoteTarget("skip")}>งดออกเสียง</button><button className="werewolf-submit-action" disabled={busy||(!voteTarget&&!myRole?.vote_action)} onClick={()=>void callRpc("submit_werewolf_vote",{p_room_id:roomId,p_target_player_id:voteTarget&&voteTarget!=="skip"?voteTarget:null},"ส่งคะแนนแล้ว")}>{myRole?.vote_action?"เปลี่ยนคะแนน":"ยืนยันคะแนน"} <ChevronRight size={16}/></button>{myRole?.vote_action&&<div className="action-submitted">ส่งคะแนนแล้ว · สามารถแก้ไขก่อน Host สรุปได้</div>}</div>:stage==="ended"?<div className="werewolf-ended-summary"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><p>{game.public_state.announcement}</p><button onClick={onLeave}>กลับไปหน้าเลือกเกม</button></div>:<div className="action-waiting">กำลังเตรียมเกม...</div>}
      </section>
     </aside>
    </div>
