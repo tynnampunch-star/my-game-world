@@ -97,3 +97,66 @@ button,a,input{touch-action:manipulation}
  .auth-modal,.account-modal{padding:28px 21px;max-height:88dvh}
  .auth-links{justify-content:center}
 }
+
+/* Immersive artwork and audio experience */
+.audio-top{min-height:40px;min-width:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(167,139,250,.38);border-radius:7px;background:rgba(139,92,246,.1);color:#e4d5ff;font-size:11px;white-space:nowrap}
+.audio-top:hover{background:#8b5cf62b;border-color:#bb9cff}
+.audio-panel{position:absolute;z-index:24;top:73px;right:max(16px,calc((100vw - 1240px)/2 + 26px));width:min(350px,calc(100vw - 28px));padding:17px 18px 14px;background:linear-gradient(155deg,#1b1628f7,#100e18f7);border:1px solid #b88bff80;border-radius:12px;box-shadow:0 18px 55px #000b,0 0 28px #9a5de72a;backdrop-filter:blur(18px);animation:audioPanelIn .2s ease-out}
+.audio-panel-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:13px;margin-bottom:8px;border-bottom:1px solid #ffffff14;color:#eee4ff;font-size:13px;font-weight:600}
+.audio-panel-head span{display:flex;align-items:center;gap:8px}
+.audio-panel-head button{width:30px;height:30px;display:grid;place-items:center;background:transparent;border:0;color:#bca9da;border-radius:6px}
+.audio-panel-head button:hover{background:#ffffff12;color:#fff}
+.audio-switch-row,.audio-range-row{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#c6bfd3;font-size:11px}
+.audio-switch-row>span,.audio-range-row>span{display:flex;align-items:center;gap:8px}
+.audio-switch-row>span svg,.audio-range-row>span svg{color:#c5a4ff;flex:none}
+.audio-switch-row input{appearance:none;position:relative;width:36px;height:20px;flex:none;border:1px solid #6c5d83;border-radius:20px;background:#35303f;transition:.18s;cursor:pointer}
+.audio-switch-row input:before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;border-radius:50%;background:#d6cce5;transition:.18s}
+.audio-switch-row input:checked{background:#8b4ee3;border-color:#c49cff;box-shadow:0 0 12px #a65eff54}
+.audio-switch-row input:checked:before{left:18px;background:#fff}
+.audio-range-row{display:block;padding:6px 0 9px}
+.audio-range-row>span{justify-content:space-between}
+.audio-range-row b{margin-left:auto;color:#e2d0ff;font-variant-numeric:tabular-nums;font-weight:600}
+.audio-range-row input{width:100%;height:5px;margin:10px 0 2px;appearance:none;border-radius:8px;background:linear-gradient(90deg,#783ac7,#d19cff);accent-color:#b787ff}
+.audio-range-row input::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#f6edff;border:3px solid #a86ded;box-shadow:0 0 8px #b477ff}
+.audio-range-row input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#f6edff;border:3px solid #a86ded}
+.audio-test{width:100%;height:36px;margin:10px 0 5px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #aa83ed55;border-radius:6px;background:#8b5cf61c;color:#e5d4ff;font-size:11px}
+.audio-panel>p{margin:8px 0 0;color:#81798f;font-size:9px;line-height:1.6}
+@keyframes audioPanelIn{from{opacity:0;transform:translateY(-7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.hero-enhanced .hero-visual{border:1px solid #a779db3d;border-radius:22px;background:#130d20;box-shadow:0 0 65px #8b42c51c,inset 0 0 35px #a86af71c;overflow:hidden}
+.portal-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;filter:saturate(1.15);pointer-events:none}
+.hero-enhanced .hero-visual:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#0c0b13a8,transparent 28%,transparent 70%,#0c0b135c);pointer-events:none}
+.hero-enhanced .orbit{z-index:1}
+.hero-enhanced .hero-emblem,.hero-enhanced .floating-chip,.hero-enhanced .visual-caption{z-index:2}
+.hero-enhanced .hero-emblem{animation:emblemBreathe 5s ease-in-out infinite}
+@keyframes emblemBreathe{0%,100%{filter:drop-shadow(0 0 8px #a66be744);transform:rotate(-10deg) scale(1)}50%{filter:drop-shadow(0 0 24px #b77dff88);transform:rotate(-8deg) scale(1.035)}}
+.game-art-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78;transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .4s;pointer-events:none}
+.game-art-scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#100d1712 15%,#0d0b18a1 100%);pointer-events:none}
+.game-card:hover .game-art-img{transform:scale(1.065);opacity:.96}
+.game-card .game-symbol{z-index:2;filter:drop-shadow(0 0 17px #aa78ff66)}
+.game-card .art-floor{z-index:2}
+.game-card .card-art:before,.game-card .card-art:after{z-index:1;pointer-events:none}
+.game-card:hover{box-shadow:0 17px 42px #0007,0 0 26px #8c58d62b}
+.game-card{transform:translateZ(0)}
+.game-card .play-button{transition:background .2s,border-color .2s,box-shadow .2s}
+.game-card:not(.soon-art) .play-button:hover{background:#9559ee3a;border-color:#c5a2ff;box-shadow:0 0 16px #9858d944}
+.lobby-preview-art{width:175px;height:92px;flex:none;object-fit:cover;border:1px solid #a87bdc5c;border-radius:8px;box-shadow:0 0 20px #9254dd22}
+.ambient-one{animation:ambientDrift 16s ease-in-out infinite alternate}
+.ambient-two{animation:ambientDrift 20s ease-in-out infinite alternate-reverse}
+@keyframes ambientDrift{from{transform:translate3d(0,-8px,0) scale(.94)}to{transform:translate3d(25px,24px,0) scale(1.08)}}
+.pulse-dot{animation:softPulse 2.4s ease-in-out infinite}
+@keyframes softPulse{0%,100%{box-shadow:0 0 6px #a78bfa;opacity:.75}50%{box-shadow:0 0 18px #c5a8ff;opacity:1}}
+.app-shell.reduce-motion *, .app-shell.reduce-motion *:before, .app-shell.reduce-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.app-shell.reduce-motion .game-card:hover{transform:none}
+@media(max-width:850px){
+ .audio-panel{top:66px;right:14px}
+ .lobby-preview-art{width:125px;height:80px}
+}
+@media(max-width:620px){
+ .audio-top{min-width:40px;width:40px;height:40px;padding:0;gap:0}
+ .audio-top span{display:none}
+ .audio-panel{top:65px;right:10px;width:min(340px,calc(100vw - 20px))}
+ .hero-enhanced .hero-visual{margin-left:-8px;margin-right:-8px;border-radius:16px}
+ .portal-art{opacity:.34}
+ .lobby-preview-art{width:100%;height:125px;order:-1}
+ .lower-panel{overflow:hidden}
+}
