@@ -128,19 +128,6 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
   :stage==="voting"
   ?["ผู้เล่น · ส่งคะแนนหรืองดออกเสียง","เครื่องกลาง · ตรวจเสียงเกินครึ่ง","เครื่องกลาง · สรุปผลโหวต"]
   :["เครื่องกลาง · ประกาศผู้ชนะ","เครื่องกลาง · สุ่มบทลงโทษฝ่ายแพ้"];
- const phaseDuration=stage==="night"?30:stage==="day"?45:stage==="voting"?30:0;
- const phaseStartedAt=game?.phase_updated_at?Date.parse(game.phase_updated_at):clockNow;
- const secondsLeft=phaseDuration?Math.max(0,phaseDuration-Math.floor(Math.max(0,clockNow-phaseStartedAt)/1000)):0;
- const timerLabel=String(Math.floor(secondsLeft/60)).padStart(2,"0")+":"+String(secondsLeft%60).padStart(2,"0");
- const situationSeed=[...roomId].reduce((sum,char)=>sum+char.charCodeAt(0),day*13);
- const situation=werewolfSituationPrompts[situationSeed%werewolfSituationPrompts.length];
- const machineSteps=stage==="night"
-  ?["หมาป่า · โจมตีหรือใส่ร้าย","ผู้ทำนาย · เลือกตรวจ 2 คน","บอดี้การ์ด · เลือกปกป้อง","แม่มด · รักษาหรือใช้พิษ","เครื่องกลาง · สรุปคืน"]
-  :stage==="day"
-  ?["เครื่องกลาง · ประกาศผลเมื่อคืน","ชาวบ้าน · อภิปราย 45 วินาที","เครื่องกลาง · เปิดลงคะแนน"]
-  :stage==="voting"
-  ?["ผู้เล่น · ส่งคะแนนหรืองดออกเสียง","เครื่องกลาง · ตรวจเสียงเกินครึ่ง","เครื่องกลาง · สรุปผลโหวต"]
-  :["เครื่องกลาง · ประกาศผู้ชนะ","เครื่องกลาง · สุ่มบทลงโทษฝ่ายแพ้"];
  async function callRpc(name:string,args:Record<string,unknown>,success:string){
   const client=supabase;if(!client)return;
   setBusy(true);
