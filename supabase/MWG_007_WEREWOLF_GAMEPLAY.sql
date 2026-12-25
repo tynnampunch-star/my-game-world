@@ -273,7 +273,27 @@ begin
       where wa.room_id=p_room_id and wa.actor_player_id=v_player_id
         and wa.action_type='seer_scan'
       order by wa.day_number desc limit 1
-    )
+    ),
+    'night_action',(
+      select jsonb_build_object('action_type',wa.action_type,'target_player_id',wa.target_player_id,'secondary_target_player_id',wa.secondary_target_player_id)
+      from private.werewolf_actions wa
+      where wa.room_id=p_room_id and wa.actor_player_id=v_player_id and wa.phase='night'
+        and wa.day_number=(select (gs.public_state->>'day_number')::int from public.game_sessions gs where gs.room_id=p_room_id)
+      limit 1
+    ),
+    'vote_action',(
+      select jsonb_build_object('action_type',wa.action_type,'target_player_id',wa.target_player_id)
+      from private.werewolf_actions wa
+      where wa.room_id=p_room_id and wa.actor_player_id=v_player_id and wa.phase='vote'
+        and wa.day_number=(select (gs.public_state->>'day_number')::int from public.game_sessions gs where gs.room_id=p_room_id)
+      limit 1
+    ),
+    'wolf_teammates',case when v_role.role='werewolf' then (
+      select coalesce(jsonb_agg(p.nickname),'[]'::jsonb)
+      from private.werewolf_roles wr
+      join public.players p on p.id=wr.player_id
+      where wr.room_id=p_room_id and wr.role='werewolf' and wr.player_id<>v_player_id and wr.is_alive
+    ) else '[]'::jsonb end
   ) into v_result;
   return v_result;
 end;
