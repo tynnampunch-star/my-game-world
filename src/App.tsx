@@ -428,12 +428,33 @@ export default function App(){
   const code=new URLSearchParams(window.location.search).get("room");
   if(!supabase||!userId||!profileLoaded||!profile?.nickname||activeRoomId||!code||code.length!==6)return;
   let cancelled=false;
-  void supabase.rpc("join_game_room",{p_room_code:code.toUpperCase()}).then(({data,error})=>{
-   if(cancelled)return;
-   if(error){setNotice("กลับเข้าห้องเดิมไม่ได้: "+error.message);window.history.replaceState({}, "", window.location.pathname);return;}
-   const result=Array.isArray(data)?data[0]:data;
-   if(result?.room_id){setRoomCode(result.room_code);setActiveRoomId(result.room_id);}
-  });
+  void (async()=>{
+   const normalizedCode=code.toUpperCase();
+   try{
+    // Existing members and the room creator can read their own room through RLS.
+    // Restore that room directly instead of trying to claim another player seat.
+    const {data:existingRoom,error:lookupError}=await supabase.from("game_rooms")
+     .select("id,room_code").eq("room_code",normalizedCode).maybeSingle();
+    if(cancelled)return;
+    if(lookupError)throw lookupError;
+    if(existingRoom?.id){
+     setRoomCode(existingRoom.room_code);
+     setActiveRoomId(existingRoom.id);
+     return;
+    }
+    // A new invitee cannot read the room before joining, so use the join RPC.
+    const {data,error}=await supabase.rpc("join_game_room",{p_room_code:normalizedCode});
+    if(cancelled)return;
+    if(error)throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    if(result?.room_id){setRoomCode(result.room_code);setActiveRoomId(result.room_id);}
+    else throw new Error("ไม่พบห้องที่ต้องการเข้าร่วม");
+   }catch(error){
+    if(cancelled)return;
+    setNotice("กลับเข้าห้องเดิมไม่ได้: "+(error instanceof Error?error.message:"กรุณาตรวจสอบรหัสห้อง"));
+    window.history.replaceState({}, "", window.location.pathname);
+   }
+  })();
   return()=>{cancelled=true;};
  },[userId,profileLoaded,profile?.nickname,activeRoomId]);
  function openGame(g:GameCard){
