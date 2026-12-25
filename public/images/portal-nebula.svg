@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 620">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#100b20"/><stop offset=".55" stop-color="#26133e"/><stop offset="1" stop-color="#090a12"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#a95bff" stop-opacity=".72"/><stop offset="1" stop-color="#8b38dc" stop-opacity="0"/></radialGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#e7bdff"/><stop offset=".45" stop-color="#9b53f6"/><stop offset="1" stop-color="#542d91"/></linearGradient>
+</defs>
+<rect width="1600" height="620" fill="url(#bg)"/>
+<ellipse cx="790" cy="315" rx="550" ry="370" fill="url(#aura)"/>
+<circle cx="800" cy="310" r="205" fill="none" stroke="#bf8dff" stroke-width="3" opacity=".35"/>
+<circle cx="800" cy="310" r="255" fill="none" stroke="#9a5ee9" stroke-width="2" stroke-dasharray="8 18" opacity=".35"/>
+<g fill="#0b0a13" stroke="#50356c" stroke-width="8">
+ <path d="M0 420V230l95-82 95 82v190zM56 230V98h78v132"/>
+ <path d="M210 420V175l105-90 105 90v245zM280 175V40h70v135"/>
+ <path d="M1190 420V220l95-85 95 85v200zM1240 220V90h90v130"/>
+ <path d="M1410 420V180l95-85 95 85v240zM1465 180V45h80v135"/>
+</g>
+<g fill="#ffca84" opacity=".85"><rect x="45" y="270" width="26" height="60"/><rect x="120" y="270" width="26" height="60"/><rect x="288" y="215" width="28" height="70"/><rect x="352" y="215" width="28" height="70"/><rect x="1228" y="260" width="28" height="65"/><rect x="1305" y="260" width="28" height="65"/><rect x="1468" y="220" width="28" height="70"/><rect x="1530" y="220" width="28" height="70"/></g>
+<g transform="translate(655 122)">
+ <circle cx="145" cy="145" r="128" fill="#e3baff" opacity=".18"/>
+ <path d="M145 0 179 105 290 145 179 185 145 290 111 185 0 145 111 105Z" fill="url(#edge)" opacity=".9"/>
+ <circle cx="145" cy="145" r="65" fill="#160d26" stroke="#f1d6ff" stroke-width="5"/>
+ <path d="M115 150q30-55 60 0q-30 56-60 0" fill="none" stroke="#d9b6ff" stroke-width="8"/>
+</g>
+<g fill="#f3ddff"><circle cx="405" cy="112" r="5"/><circle cx="540" cy="480" r="4"/><circle cx="1070" cy="108" r="5"/><circle cx="1190" cy="500" r="4"/><circle cx="250" cy="500" r="4"/><circle cx="1380" cy="140" r="3"/></g>
+<g fill="none" stroke="url(#edge)" stroke-width="3" opacity=".75"><path d="M0 520Q400 430 800 515T1600 500"/><path d="M0 545Q400 455 800 540T1600 525"/></g>
+</svg>
