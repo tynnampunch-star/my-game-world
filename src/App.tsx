@@ -612,7 +612,7 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
- if(activeRoomId&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
+ if(activeRoomId&&myRoomMember&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
  if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <header className="room-screen-topbar">
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
@@ -666,7 +666,7 @@ export default function App(){
        <div className="room-host-hint"><ShieldCheck size={15}/>{roomPlayerCount<activeRoomData.game.min_players?"เครื่องกลางกำลังรอผู้เล่นให้ครบขั้นต่ำ":roomReadyCount<roomPlayerCount?"เครื่องกลางกำลังรอผู้เล่นทุกคนกดพร้อม":"ทุกคนพร้อมแล้ว เครื่องกลางกำลังเริ่มเกม"}</div>
        {roomPlayerCount<activeRoomData.game.min_players&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน</div>}
       </>}
-      {activeRoomData.status==="playing"&&<div className="room-started-note"><Sparkles size={19}/><b>ห้องเริ่มแล้ว</b><span>ระบบหน้าการเล่นจริงของเกมนี้ยังอยู่ระหว่างการพัฒนา</span></div>}
+      {activeRoomData.status==="playing"&&<div className="room-started-note"><Sparkles size={19}/><b>เครื่องกลางเริ่มเกมแล้ว</b><span>{myRoomMember?"กำลังเปิดกระดานเกม":"คุณยังไม่ได้เข้าร่วมเป็นผู้เล่นก่อนเริ่มเกม จึงไม่สามารถเข้าสู่รอบนี้ได้"}</span></div>}
       {activeRoomData.status==="closed"&&<div className="room-started-note"><b>ห้องนี้ปิดแล้ว</b><span>Host ออกจากห้องหรือปิดห้องไปแล้ว</span></div>}
       <button className="room-back-button" onClick={()=>void leaveRoom()} disabled={roomBusy}>กลับไปหน้าเลือกเกม</button>
      </aside>
