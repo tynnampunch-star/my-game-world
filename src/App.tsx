@@ -412,6 +412,20 @@ export default function App(){
   }catch(error){setNotice(error instanceof Error?error.message:"เข้าห้องไม่สำเร็จ");}
   finally{setRoomBusy(false);}
  }
+ async function joinActiveRoomAsPlayer(){
+  if(!supabase||!activeRoomId||!activeRoomData?.room_code)return;
+  setRoomBusy(true);
+  try{
+   const {data,error}=await supabase.rpc("join_game_room",{p_room_code:activeRoomData.room_code});
+   if(error)throw error;
+   const result=Array.isArray(data)?data[0]:data;
+   if(!result?.room_id)throw new Error("เข้าร่วมเป็นผู้เล่นไม่สำเร็จ");
+   await refreshRoom(activeRoomId,true);
+   playSuccess();
+   setNotice("เข้าร่วมห้องในฐานะผู้เล่นแล้ว");
+  }catch(error){setNotice(error instanceof Error?error.message:"เข้าร่วมเป็นผู้เล่นไม่สำเร็จ");}
+  finally{setRoomBusy(false);}
+ }
  async function setMyReady(next:boolean){
   if(!supabase||!activeRoomId)return;
   setRoomBusy(true);
@@ -639,9 +653,16 @@ export default function App(){
       <p>ไม่มีผู้เล่นคนใดเป็น Host เครื่องกลางจะเริ่มเกมเองเมื่อมีผู้เล่นครบขั้นต่ำและทุกคนกดพร้อม</p>
       <div className="room-progress-stats"><div><span>จำนวนผู้เล่น</span><b>{roomPlayerCount} / {activeRoomData.game.min_players} ขั้นต่ำ</b></div><div className="room-progress-track"><i style={{width:Math.min(100,roomPlayerCount/activeRoomData.game.min_players*100)+"%"}}/></div><div><span>ผู้เล่นที่พร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div>{roomBotCount>0&&<div className="room-bot-summary"><span>บอททดสอบ</span><b>{roomBotCount} ตัว</b></div>}</div>
       {activeRoomData.status==="waiting"&&<>
-       {myRoomMember&&<div className="room-bot-tools"><div className="room-bot-tools-title"><span className="micro-label">TEST PLAYERS</span><span>{roomBotCount} / {activeRoomData.max_players} BOT</span></div><button className="room-bot-fill-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void fillRoomWithBots()}><Users size={16}/> เติมบอทให้เต็มห้อง</button><button className="room-bot-remove-button" disabled={roomBusy||roomBotCount===0} onClick={()=>void removeRoomBots()}>นำบอทออกทั้งหมด</button><p>บอทจะเข้ามาแทนที่นั่งว่างและกดพร้อมให้อัตโนมัติ</p></div>}
-      
-       <button className={"room-ready-button "+(myRoomMember?.is_ready?"ready":"")} disabled={roomBusy||!myRoomMember} onClick={()=>void setMyReady(!myRoomMember?.is_ready)}>{myRoomMember?.is_ready?"ยกเลิกสถานะพร้อม":"ฉันพร้อมแล้ว"} <ChevronRight size={17}/></button>
+       {!myRoomMember?<div className="room-join-seat-panel">
+        <div className="room-join-seat-icon"><Users size={21}/></div>
+        <b>คุณยังไม่ได้เข้าร่วมเป็นผู้เล่น</b>
+        <p>ห้องนี้ถูกสร้างโดยเครื่องกลาง คุณสามารถส่งรหัสให้เพื่อน หรือกดเข้าร่วมเพื่อรับที่นั่งผู้เล่นได้เอง</p>
+        <button className="room-join-seat-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void joinActiveRoomAsPlayer()}>{roomBusy?"กำลังเข้าร่วม...":"เข้าร่วมเป็นผู้เล่น"} <ChevronRight size={17}/></button>
+        {roomPlayerCount>=activeRoomData.max_players&&<small>ห้องเต็มแล้ว ไม่สามารถเพิ่มผู้เล่นได้</small>}
+       </div>:<>
+        <div className="room-bot-tools"><div className="room-bot-tools-title"><span className="micro-label">TEST PLAYERS</span><span>{roomBotCount} / {activeRoomData.max_players} BOT</span></div><button className="room-bot-fill-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void fillRoomWithBots()}><Users size={16}/> เติมบอทให้เต็มห้อง</button><button className="room-bot-remove-button" disabled={roomBusy||roomBotCount===0} onClick={()=>void removeRoomBots()}>นำบอทออกทั้งหมด</button><p>บอทจะเข้ามาแทนที่นั่งว่างและกดพร้อมให้อัตโนมัติ</p></div>
+        <button className={"room-ready-button "+(myRoomMember.is_ready?"ready":"")} disabled={roomBusy} onClick={()=>void setMyReady(!myRoomMember.is_ready)}>{myRoomMember.is_ready?"ยกเลิกสถานะพร้อม":"ฉันพร้อมแล้ว"} <ChevronRight size={17}/></button>
+       </>}
        <div className="room-host-hint"><ShieldCheck size={15}/>{roomPlayerCount<activeRoomData.game.min_players?"เครื่องกลางกำลังรอผู้เล่นให้ครบขั้นต่ำ":roomReadyCount<roomPlayerCount?"เครื่องกลางกำลังรอผู้เล่นทุกคนกดพร้อม":"ทุกคนพร้อมแล้ว เครื่องกลางกำลังเริ่มเกม"}</div>
        {roomPlayerCount<activeRoomData.game.min_players&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน</div>}
       </>}
@@ -698,7 +719,7 @@ export default function App(){
    <div className="create-game-summary"><img src={selectedGameSlug==="werewolf"?"/images/werewolf-cover.svg":"/images/cs-files-cover.svg"} alt=""/><div><b>{selectedGame.title}</b><span>{selectedGameSlug==="werewolf"?"เกมปาร์ตี้จับโกหก":"เกมสืบสวนคดีปริศนา"}</span></div></div>
    <div className="create-room-label"><span>จำนวนผู้เล่นสูงสุด</span><b>{selectedGameSlug==="cs-files"?"4 คน":maxPlayersChoice+" คน"}</b></div>
    {selectedGameSlug==="werewolf"?<div className="player-count-options">{[5,6,7,8,9,10,11,12].map(count=><button type="button" key={count} className={maxPlayersChoice===count?"selected":""} onClick={()=>setMaxPlayersChoice(count)}>{count}</button>)}</div>:<div className="fixed-player-count"><Users size={16}/> C.S. FILES กำหนดผู้เล่น 4 คนต่อห้อง</div>}
-   <div className="create-room-rules"><ShieldCheck size={15}/> เครื่องกลางเป็นเจ้าของห้อง ผู้สร้างเข้าร่วมเป็นผู้เล่นปกติ และต้องกดพร้อมก่อนเริ่มเกมอัตโนมัติ</div>
+   <div className="create-room-rules"><ShieldCheck size={15}/> เครื่องกลางเป็นเจ้าของห้องโดยไม่กินที่นั่ง ผู้สร้างไม่ถูกนับเป็นผู้เล่น ต้องกดเข้าร่วมห้องแยกต่างหากหากต้องการเล่น</div>
    <button className="primary-btn create-room-submit" disabled={roomBusy} onClick={()=>void createRoom()}>{roomBusy?"กำลังสร้างห้อง...":"สร้างห้องและรับรหัสเชิญ"} <ChevronRight size={17}/></button>
   </div></div>}
   {showAuth&&<div className="modal-backdrop" onClick={()=>{if(!authBusy)setShowAuth(false);}}><div className="auth-modal" onClick={e=>e.stopPropagation()}>
