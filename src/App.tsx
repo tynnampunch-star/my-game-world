@@ -260,6 +260,7 @@ export default function App(){
     {!supabase&&<div className="auth-gate-alert">ระบบสมาชิกยังเชื่อมต่อไม่ได้ กรุณาตรวจสอบการตั้งค่า Supabase</div>}
     {notice&&<div className="auth-gate-alert" role="status">{notice}<button type="button" onClick={()=>setNotice("")} aria-label="ปิดข้อความ"><X size={14}/></button></div>}
     <div className="auth-gate-footer"><ShieldCheck size={14}/> การสมัครสมาชิกปลอดภัยด้วย Supabase Auth</div>
+    <nav className="auth-gate-legal-links" aria-label="Legal information"><a href="/privacy.html" target="_blank" rel="noreferrer">นโยบายความเป็นส่วนตัว</a><span>·</span><a href="/terms.html" target="_blank" rel="noreferrer">ข้อกำหนดการใช้งาน</a></nav>
    </section>
   </div>
  </div>;
