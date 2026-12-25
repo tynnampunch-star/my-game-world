@@ -148,7 +148,9 @@ export default function App(){
     .eq("id",id).maybeSingle();
    if(roomError)throw roomError;
    if(!room){setActiveRoomData(null);setNotice("ไม่พบห้องนี้ หรือห้องถูกปิดแล้ว");return;}
-   const {data:ownPlayer}=await supabase.from("players").select("id").eq("auth_user_id",userId).maybeSingle();\n   setCurrentPlayerId(ownPlayer?.id??null);\n   const {data:members,error:memberError}=await supabase.from("room_players")
+   const {data:ownPlayer}=await supabase.from("players").select("id").eq("auth_user_id",userId).maybeSingle();
+   setCurrentPlayerId(ownPlayer?.id??null);
+   const {data:members,error:memberError}=await supabase.from("room_players")
     .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname)")
     .eq("room_id",id).is("left_at",null).order("seat_no",{ascending:true});
    if(memberError)throw memberError;
