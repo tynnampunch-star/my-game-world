@@ -17,7 +17,7 @@ import {
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
 type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string;is_bot:boolean}|null };
-type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; created_by:string|null; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
+type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; created_by:string|null; settings?:{wolf_count?:number}; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
 type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
  {id:"werewolf",title:"WEREWOLF",subtitle:"ใครคือหมาป่าตัวจริง?",description:"เกมจับโกหก อ่านใจเพื่อน และเอาตัวรอดจากค่ำคืนสุดระทึก",players:"5–12 PLAYERS",status:"live",category:"ปาร์ตี้",art:"wolf-art",tag:"POPULAR",icon:"wolf"},
@@ -36,7 +36,7 @@ function authErrorMessage(message:string){
  return message;
 }
 type WerewolfPublicPlayer={player_id:string;nickname:string;seat_no:number;is_bot:boolean;is_alive:boolean;is_injured:boolean;is_me:boolean;is_host:boolean};
-type WerewolfPublicState={phase:string;public_state:{stage?:string;day_number?:number;announcement?:string;framed_player_id?:string|null;winner?:string|null;penalties?:{player_id:string;nickname:string;penalty:string}[];wolf_count?:number};players:WerewolfPublicPlayer[];votes_cast:number};
+type WerewolfPublicState={phase:string;phase_updated_at?:string;public_state:{stage?:string;day_number?:number;announcement?:string;framed_player_id?:string|null;winner?:string|null;penalties?:{player_id:string;nickname:string;penalty:string}[];wolf_count?:number};players:WerewolfPublicPlayer[];votes_cast:number};
 type WerewolfPrivateRole={role:string;team:string;is_alive:boolean;is_injured:boolean;is_wolf_leader:boolean;witch_heal_used:boolean;witch_poison_used:boolean;seer_result:{players:{nickname:string;result:string}[]} | null;night_action:{action_type:string;target_player_id:string|null;secondary_target_player_id:string|null}|null;vote_action:{action_type:string;target_player_id:string|null}|null;wolf_teammates:string[]};
 function werewolfRoleName(role:string){
  const names:Record<string,string>={werewolf:"หมาป่า",seer:"ผู้ทำนาย",bodyguard:"บอดี้การ์ด",witch:"แม่มด",villager:"ชาวบ้าน"};
@@ -52,6 +52,16 @@ function werewolfRoleDescription(role:string){
  };
  return descriptions[role]||"ช่วยกันค้นหาหมาป่าและเอาชีวิตรอด";
 }
+const werewolfSituationPrompts=[
+ {title:"มีเสียงเคาะประตูโรงเตี๊ยมสามครั้ง ทั้งที่ข้างนอกไม่มีใคร",choices:["เปิดประตูดู","ดับตะเกียง","แอบมองทางหน้าต่าง","เรียกคนอื่นมาดู"]},
+ {title:"คุณเห็นเงาบางอย่างวิ่งผ่านหลังโบสถ์",choices:["วิ่งตามไป","ซ่อนตัว","ส่งสัญญาณเตือน","ทำเป็นไม่เห็น"]},
+ {title:"เสียงหอนดังมาจากป่าหลังหมู่บ้าน",choices:["มองขึ้นไปบนหอคอย","ปิดหน้าต่าง","จุดไฟเพิ่ม","ฟังให้แน่ใจ"]},
+ {title:"มีรอยเล็บใหม่อยู่บนประตูบ้านของคุณ",choices:["ตรวจดูรอยเล็บ","ล็อกประตู","ไปถามเพื่อนบ้าน","เฝ้าดูจากในบ้าน"]},
+ {title:"ลมหนาวพัดผ่านลานกลางหมู่บ้านจนไฟเกือบดับ",choices:["เติมฟืน","เอามือบังไฟ","เดินไปดูรอบลาน","ถอยเข้าใกล้แสงไฟ"]},
+ {title:"อีกาตัวหนึ่งบินมาเกาะป้ายประกาศแล้วจ้องมาที่คุณ",choices:["ไล่มันไป","มองกลับไป","เดินหนี","สังเกตว่ามันคาบอะไรมา"]},
+ {title:"ระฆังโบสถ์ดังขึ้นเองทั้งที่ไม่มีคนอยู่ข้างใน",choices:["ไปดูที่โบสถ์","นับเสียงระฆัง","เรียกชาวบ้าน","หลบอยู่ในบ้าน"]},
+ {title:"คุณพบจดหมายเปื้อนขี้เถ้าวางอยู่หน้าบ้าน",choices:["เปิดอ่าน","เก็บไว้ก่อน","นำไปให้ที่ลานกลาง","เผาทิ้ง"]},
+];
 function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreator,isSeatedPlayer}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void;isRoomCreator:boolean;isSeatedPlayer:boolean}){
  const [game,setGame]=useState<WerewolfPublicState|null>(null);
  const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
@@ -60,7 +70,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
  const [targetOne,setTargetOne]=useState(""),[targetTwo,setTargetTwo]=useState("");
  const [healTarget,setHealTarget]=useState(""),[poisonTarget,setPoisonTarget]=useState("");
  const [voteTarget,setVoteTarget]=useState("");
- const [dragProgress,setDragProgress]=useState(0);
+ const [dragProgress,setDragProgress]=useState(0),[situationChoice,setSituationChoice]=useState<number|null>(null),[clockNow,setClockNow]=useState(Date.now());
  const dragStart=useRef<number|null>(null);
  const refresh=useCallback(async()=>{
   const client=supabase;
@@ -89,7 +99,9 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
   const timer=window.setInterval(()=>{void client.rpc("central_machine_tick",{p_room_id:roomId}).then(()=>{void refresh();});},3000);
   return()=>{window.clearInterval(timer);void client.removeChannel(channel);};
  },[roomId,refresh]);
- useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");},[roomId]);
+ useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");setSituationChoice(null);},[roomId]);
+ useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+ useEffect(()=>{setSituationChoice(null);},[day,stage]);
  const players=game?.players??[];
  const living=players.filter(p=>p.is_alive);
  const framed=players.find(p=>p.player_id===game?.public_state?.framed_player_id);
@@ -103,6 +115,19 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
  const voteThreshold=Math.floor(living.length/2)+1;
  const phaseName=stage==="night"?"กลางคืน":stage==="day"?"กลางวัน":stage==="voting"?"ช่วงลงคะแนน":stage==="ended"?"จบเกม":"เตรียมเกม";
  const phaseInstruction=stage==="night"?"ผู้เล่นที่มีพลังพิเศษเลือกใช้ความสามารถอย่างลับ ๆ":stage==="day"?"อภิปรายเหตุการณ์เมื่อคืน และเตรียมลงคะแนน":stage==="voting"?"เลือกผู้เล่นที่สงสัยว่าเป็นหมาป่า หรือเลือกงดออกเสียง":stage==="ended"?"ประกาศผลผู้ชนะและบทลงโทษของฝ่ายที่แพ้":"กำลังโหลดสถานะเกม";
+ const phaseDuration=stage==="night"?30:stage==="day"?45:stage==="voting"?30:0;
+ const phaseStartedAt=game?.phase_updated_at?Date.parse(game.phase_updated_at):clockNow;
+ const secondsLeft=phaseDuration?Math.max(0,phaseDuration-Math.floor(Math.max(0,clockNow-phaseStartedAt)/1000)):0;
+ const timerLabel=String(Math.floor(secondsLeft/60)).padStart(2,"0")+":"+String(secondsLeft%60).padStart(2,"0");
+ const situationSeed=[...roomId].reduce((sum,char)=>sum+char.charCodeAt(0),day*13);
+ const situation=werewolfSituationPrompts[situationSeed%werewolfSituationPrompts.length];
+ const machineSteps=stage==="night"
+  ?["หมาป่า · โจมตีหรือใส่ร้าย","ผู้ทำนาย · เลือกตรวจ 2 คน","บอดี้การ์ด · เลือกปกป้อง","แม่มด · รักษาหรือใช้พิษ","เครื่องกลาง · สรุปคืน"]
+  :stage==="day"
+  ?["เครื่องกลาง · ประกาศผลเมื่อคืน","ชาวบ้าน · อภิปราย 45 วินาที","เครื่องกลาง · เปิดลงคะแนน"]
+  :stage==="voting"
+  ?["ผู้เล่น · ส่งคะแนนหรืองดออกเสียง","เครื่องกลาง · ตรวจเสียงเกินครึ่ง","เครื่องกลาง · สรุปผลโหวต"]
+  :["เครื่องกลาง · ประกาศผู้ชนะ","เครื่องกลาง · สุ่มบทลงโทษฝ่ายแพ้"];
  async function callRpc(name:string,args:Record<string,unknown>,success:string){
   const client=supabase;if(!client)return;
   setBusy(true);
@@ -242,7 +267,7 @@ export default function App(){
  const [activeCategory,setActiveCategory]=useState("ทั้งหมด"),[query,setQuery]=useState(""),[mobileMenu,setMobileMenu]=useState(false);
  const [games,setGames]=useState(fallbackGames),[dbState,setDbState]=useState<"loading"|"connected"|"offline">("loading");
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
- const [showCreateRoom,setShowCreateRoom]=useState(false),[selectedGameSlug,setSelectedGameSlug]=useState("werewolf"),[maxPlayersChoice,setMaxPlayersChoice]=useState(8);
+ const [showCreateRoom,setShowCreateRoom]=useState(false),[selectedGameSlug,setSelectedGameSlug]=useState("werewolf"),[maxPlayersChoice,setMaxPlayersChoice]=useState(8),[wolfCountChoice,setWolfCountChoice]=useState(2);
  const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[currentPlayerId,setCurrentPlayerId]=useState<string|null>(null);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
  const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
@@ -344,7 +369,7 @@ export default function App(){
   if(!supabase||!userId)return;
   try{
    const {data:room,error:roomError}=await supabase.from("game_rooms")
-    .select("id,room_code,status,max_players,host_player_id,created_by,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
+    .select("id,room_code,status,max_players,host_player_id,created_by,settings,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
     .eq("id",id).maybeSingle();
    if(roomError)throw roomError;
    if(!room){setActiveRoomData(null);setNotice("ไม่พบห้องนี้ หรือห้องถูกปิดแล้ว");return;}
@@ -408,13 +433,14 @@ export default function App(){
   if(g.status==="soon"){setNotice("เกมนี้กำลังเตรียมเปิดให้เล่น");return;}
   setSelectedGameSlug(g.id);
   setMaxPlayersChoice(g.id==="cs-files"?4:8);
+  setWolfCountChoice(g.id==="werewolf"?2:1);
   setShowCreateRoom(true);
  }
  async function createRoom(){
   if(!supabase){setNotice("ระบบฐานข้อมูลยังไม่พร้อม");return;}
   setRoomBusy(true);
   try{
-   const {data,error}=await supabase.rpc("create_game_room",{p_game_slug:selectedGameSlug,p_max_players:maxPlayersChoice});
+   const {data,error}=await supabase.rpc("create_game_room",{p_game_slug:selectedGameSlug,p_max_players:maxPlayersChoice,p_wolf_count:selectedGameSlug==="werewolf"?wolfCountChoice:null});
    if(error)throw error;
    const result=Array.isArray(data)?data[0]:data;
    if(!result?.room_id)throw new Error("สร้างห้องไม่สำเร็จ กรุณาลองอีกครั้ง");
@@ -746,7 +772,7 @@ export default function App(){
    <p>ตั้งค่าห้องก่อนส่งรหัสเชิญเพื่อนเข้ามาเล่น</p>
    <div className="create-game-summary"><img src={selectedGameSlug==="werewolf"?"/images/werewolf-cover.svg":"/images/cs-files-cover.svg"} alt=""/><div><b>{selectedGame.title}</b><span>{selectedGameSlug==="werewolf"?"เกมปาร์ตี้จับโกหก":"เกมสืบสวนคดีปริศนา"}</span></div></div>
    <div className="create-room-label"><span>จำนวนผู้เล่นสูงสุด</span><b>{selectedGameSlug==="cs-files"?"4 คน":maxPlayersChoice+" คน"}</b></div>
-   {selectedGameSlug==="werewolf"?<div className="player-count-options">{[5,6,7,8,9,10,11,12].map(count=><button type="button" key={count} className={maxPlayersChoice===count?"selected":""} onClick={()=>setMaxPlayersChoice(count)}>{count}</button>)}</div>:<div className="fixed-player-count"><Users size={16}/> C.S. FILES กำหนดผู้เล่น 4 คนต่อห้อง</div>}
+   {selectedGameSlug==="werewolf"?<div className="player-count-options">{[5,6,7,8,9,10,11,12].map(count=><button type="button" key={count} className={maxPlayersChoice===count?"selected":""} onClick={()=>{setMaxPlayersChoice(count);setWolfCountChoice(count>=10?3:count>=7?2:1);}}>{count}</button>)}</div>:<div className="fixed-player-count"><Users size={16}/> C.S. FILES กำหนดผู้เล่น 4 คนต่อห้อง</div>}
    <div className="create-room-rules"><ShieldCheck size={15}/> เครื่องกลางเป็นเจ้าของห้องโดยไม่กินที่นั่ง ผู้สร้างไม่ถูกนับเป็นผู้เล่น ต้องกดเข้าร่วมห้องแยกต่างหากหากต้องการเล่น</div>
    <button className="primary-btn create-room-submit" disabled={roomBusy} onClick={()=>void createRoom()}>{roomBusy?"กำลังสร้างห้อง...":"สร้างห้องและรับรหัสเชิญ"} <ChevronRight size={17}/></button>
   </div></div>}
