@@ -16,7 +16,7 @@ import {
 
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
-type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string;auth_user_id:string|null}|null };
+type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string}|null };
 type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
 type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
@@ -42,7 +42,7 @@ export default function App(){
  const [games,setGames]=useState(fallbackGames),[dbState,setDbState]=useState<"loading"|"connected"|"offline">("loading");
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
  const [showCreateRoom,setShowCreateRoom]=useState(false),[selectedGameSlug,setSelectedGameSlug]=useState("werewolf"),[maxPlayersChoice,setMaxPlayersChoice]=useState(8);
- const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[roomLoading,setRoomLoading]=useState(false);
+ const [roomBusy,setRoomBusy]=useState(false),[activeRoomId,setActiveRoomId]=useState<string|null>(null),[activeRoomData,setActiveRoomData]=useState<RoomData|null>(null),[roomLoading,setRoomLoading]=useState(false),[currentPlayerId,setCurrentPlayerId]=useState<string|null>(null);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
  const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
  const [profile,setProfile]=useState<Profile|null>(null),[profileLoaded,setProfileLoaded]=useState(false);
@@ -148,8 +148,8 @@ export default function App(){
     .eq("id",id).maybeSingle();
    if(roomError)throw roomError;
    if(!room){setActiveRoomData(null);setNotice("ไม่พบห้องนี้ หรือห้องถูกปิดแล้ว");return;}
-   const {data:members,error:memberError}=await supabase.from("room_players")
-    .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname,auth_user_id)")
+   const {data:ownPlayer}=await supabase.from("players").select("id").eq("auth_user_id",userId).maybeSingle();\n   setCurrentPlayerId(ownPlayer?.id??null);\n   const {data:members,error:memberError}=await supabase.from("room_players")
+    .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname)")
     .eq("room_id",id).is("left_at",null).order("seat_no",{ascending:true});
    if(memberError)throw memberError;
    const gameValue=Array.isArray(room.game)?room.game[0]:room.game;
@@ -329,7 +329,7 @@ export default function App(){
  function updateReducedMotion(value:boolean){setReducedMotion(value);refreshAudioSettings();}
 
  const selectedGame=games.find(g=>g.id===selectedGameSlug)||fallbackGames[0];
- const myRoomMember=activeRoomData?.players.find(p=>p.player?.auth_user_id===userId);
+ const myRoomMember=activeRoomData?.players.find(p=>p.player_id===currentPlayerId);
  const isRoomHost=Boolean(activeRoomData&&myRoomMember&&activeRoomData.host_player_id===myRoomMember.player_id);
  const roomReadyCount=activeRoomData?.players.filter(p=>p.is_ready).length??0;
  const roomPlayerCount=activeRoomData?.players.length??0;
