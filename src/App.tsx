@@ -17,7 +17,7 @@ import {
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
 type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string;is_bot:boolean}|null };
-type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
+type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; created_by:string|null; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
 type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
  {id:"werewolf",title:"WEREWOLF",subtitle:"ใครคือหมาป่าตัวจริง?",description:"เกมจับโกหก อ่านใจเพื่อน และเอาตัวรอดจากค่ำคืนสุดระทึก",players:"5–12 PLAYERS",status:"live",category:"ปาร์ตี้",art:"wolf-art",tag:"POPULAR",icon:"wolf"},
@@ -52,7 +52,7 @@ function werewolfRoleDescription(role:string){
  };
  return descriptions[role]||"ช่วยกันค้นหาหมาป่าและเอาชีวิตรอด";
 }
-function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void}){
+function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreator}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void;isRoomCreator:boolean}){
  const [game,setGame]=useState<WerewolfPublicState|null>(null);
  const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[roleRevealed,setRoleRevealed]=useState(false);
@@ -139,7 +139,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:str
     <div className={"werewolf-phase-chip "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚑":"★"}</span><b>{phaseName}</b><small>{living.length} คนยังมีชีวิต</small></div>
    </section>
    <section className="werewolf-announcement"><span className="announcement-icon"><Sparkles size={18}/></span><div><span className="micro-label">ประกาศจากกระดานกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b>{framed&&stage!=="night"&&<small>ผู้ถูกใส่ร้าย: {framed.nickname}</small>}</div></section>
-   <section className={"central-machine-panel " + stage}>
+   {isRoomCreator&&<section className={"central-machine-panel " + stage}>
     <div className="central-machine-header">
      <div><span className="machine-eyebrow">AUTOMATED GAME MASTER · 2D CENTRAL BOARD</span><h2>เครื่องกลาง</h2><p>กระดานควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</p></div>
      <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")}</small></div>
@@ -181,7 +181,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice}:{roomId:str
     </div>
     {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รอคำสั่งลับ 30 วินาที แล้วสรุปผลกลางคืน":stage==="day"?"เปิดช่วงอภิปราย 45 วินาที แล้วเข้าสู่การโหวต":"ปิดผลโหวตเมื่อมีเสียงเกินครึ่ง หรือหมดเวลา 30 วินาที"}</small></div><span>ACTIVE</span></div>}
     {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
-   </section>
+   </section>}
    <div className="werewolf-layout">
     <section className="werewolf-board-panel">
      <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
@@ -343,7 +343,7 @@ export default function App(){
   if(!supabase||!userId)return;
   try{
    const {data:room,error:roomError}=await supabase.from("game_rooms")
-    .select("id,room_code,status,max_players,host_player_id,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
+    .select("id,room_code,status,max_players,host_player_id,created_by,game:games!game_rooms_game_id_fkey(slug,title,min_players,max_players)")
     .eq("id",id).maybeSingle();
    if(roomError)throw roomError;
    if(!room){setActiveRoomData(null);setNotice("ไม่พบห้องนี้ หรือห้องถูกปิดแล้ว");return;}
@@ -618,7 +618,7 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
- if(activeRoomId&&myRoomMember&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
+ if(activeRoomId&&myRoomMember&&activeRoomData?.game.slug==="werewolf"&&(activeRoomData.status==="playing"||activeRoomData.status==="finished"))return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice} isRoomCreator={activeRoomData.created_by===userId}/>;
  if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <header className="room-screen-topbar">
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
