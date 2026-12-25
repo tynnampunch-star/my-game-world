@@ -168,6 +168,18 @@ export default function App(){
   const timer=window.setInterval(()=>{void refreshRoom(activeRoomId);},4000);
   return()=>{window.clearInterval(timer);void supabase.removeChannel(channel);};
  },[activeRoomId,refreshRoom]);
+ useEffect(()=>{
+  const code=new URLSearchParams(window.location.search).get("room");
+  if(!supabase||!userId||!profileLoaded||!profile?.nickname||activeRoomId||!code||code.length!==6)return;
+  let cancelled=false;
+  void supabase.rpc("join_game_room",{p_room_code:code.toUpperCase()}).then(({data,error})=>{
+   if(cancelled)return;
+   if(error){setNotice("กลับเข้าห้องเดิมไม่ได้: "+error.message);window.history.replaceState({}, "", window.location.pathname);return;}
+   const result=Array.isArray(data)?data[0]:data;
+   if(result?.room_id){setRoomCode(result.room_code);setActiveRoomId(result.room_id);}
+  });
+  return()=>{cancelled=true;};
+ },[userId,profileLoaded,profile?.nickname,activeRoomId]);
  function openGame(g:GameCard){
   if(g.status==="soon"){setNotice("เกมนี้กำลังเตรียมเปิดให้เล่น");return;}
   setSelectedGameSlug(g.id);
