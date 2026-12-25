@@ -698,7 +698,7 @@ export default function App(){
   {!activeRoomData?<main className="room-loading"><div className="auth-gate-loader"/><b>กำลังโหลดห้องเกม...</b><button onClick={()=>void refreshRoom(activeRoomId,true)}>ลองโหลดอีกครั้ง</button></main>:
    <main className="room-lobby-main">
     <section className="room-lobby-hero">
-     <img src="/images/lobby-scene.svg" alt="" aria-hidden="true"/>
+     <img src="/images/werewolf-village-night.svg" alt="" aria-hidden="true"/>
      <div className="room-lobby-hero-scrim"/>
      <div className="room-lobby-title">
       <span className="eyebrow">MULTIPLAYER LOBBY / {activeRoomData.game.slug.toUpperCase()}</span>
