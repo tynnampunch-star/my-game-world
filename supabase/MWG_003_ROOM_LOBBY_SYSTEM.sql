@@ -84,7 +84,7 @@ begin
     v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     insert into public.game_rooms(game_id, room_code, host_player_id, max_players, settings)
     values (v_game.id, v_code, v_player_id, p_max_players, jsonb_build_object('game_slug', v_game.slug))
-    on conflict (room_code) do nothing
+    on conflict on constraint game_rooms_room_code_key do nothing
     returning id into v_room_id;
     exit when v_room_id is not null;
   end loop;
@@ -139,7 +139,7 @@ begin
 
   insert into public.room_players(room_id, player_id, seat_no, is_ready, left_at)
   values (v_room.id, v_player_id, v_seat, false, null)
-  on conflict (room_id, player_id)
+  on conflict on constraint room_players_room_id_player_id_key
   do update set seat_no = excluded.seat_no, is_ready = false, left_at = null, joined_at = now();
 
   return query select v_room.id, v_room.room_code;
