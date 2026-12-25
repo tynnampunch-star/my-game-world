@@ -316,6 +316,12 @@ export default function App(){
  function updateEffects(value:boolean){setEffectsEnabled(value);refreshAudioSettings();}
  function updateReducedMotion(value:boolean){setReducedMotion(value);refreshAudioSettings();}
 
+ const selectedGame=games.find(g=>g.id===selectedGameSlug)||fallbackGames[0];
+ const myRoomMember=activeRoomData?.players.find(p=>p.player?.auth_user_id===userId);
+ const isRoomHost=Boolean(activeRoomData&&myRoomMember&&activeRoomData.host_player_id===myRoomMember.player_id);
+ const roomReadyCount=activeRoomData?.players.filter(p=>p.is_ready).length??0;
+ const roomPlayerCount=activeRoomData?.players.length??0;
+ const roomAllReady=Boolean(activeRoomData&&roomPlayerCount>=activeRoomData.game.min_players&&roomReadyCount===roomPlayerCount);
  const requiresNickname=Boolean(session&&profileLoaded&&(!profile?.nickname||profile.nickname.trim()===""||profile.nickname==="PLAYER"));
  const authGateShell=<div className={["app-shell","auth-gate-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
@@ -366,6 +372,57 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
+ if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
+  <header className="room-screen-topbar">
+   <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
+   <div className="room-screen-actions">
+    <span className="room-live-status"><i/> LIVE ROOM</span>
+    <button className="room-copy-code" onClick={copyRoomCode}><span>ROOM CODE</span><b>{activeRoomData?.room_code||roomCode||"------"}</b><icon className="room-copy-symbol"><Copy size={14}/></icon></button>
+    <button className="room-exit-button" onClick={()=>void leaveRoom()} disabled={roomBusy}><LogOut size={15}/> ออกจากห้อง</button>
+   </div>
+  </header>
+  {!activeRoomData?<main className="room-loading"><div className="auth-gate-loader"/><b>กำลังโหลดห้องเกม...</b><button onClick={()=>void refreshRoom(activeRoomId,true)}>ลองโหลดอีกครั้ง</button></main>:
+   <main className="room-lobby-main">
+    <section className="room-lobby-hero">
+     <img src="/images/lobby-scene.svg" alt="" aria-hidden="true"/>
+     <div className="room-lobby-hero-scrim"/>
+     <div className="room-lobby-title">
+      <span className="eyebrow">MULTIPLAYER LOBBY / {activeRoomData.game.slug.toUpperCase()}</span>
+      <h1>{activeRoomData.game.title}</h1>
+      <p>{activeRoomData.status==="waiting"?"ห้องรอผู้เล่น · ชวนเพื่อนด้วยรหัสห้องด้านบน":"ห้องนี้เริ่มเกมแล้ว"}</p>
+     </div>
+     <div className="room-capacity"><Users size={16}/><b>{roomPlayerCount}</b><span>/ {activeRoomData.max_players} PLAYERS</span></div>
+    </section>
+    <div className="room-lobby-columns">
+     <section className="room-players-panel">
+      <div className="room-panel-heading"><div><span className="micro-label">PLAYERS IN ROOM</span><h2>สมาชิกในห้อง</h2></div><span className="room-player-count">{roomPlayerCount} / {activeRoomData.max_players}</span></div>
+      <div className="room-player-grid">
+       {activeRoomData.players.map((member,index)=><article className={"room-player-card "+(member.is_ready?"is-ready":"")} key={member.id}>
+        <div className="room-player-avatar">{(member.player?.nickname||"?").slice(0,1).toUpperCase()}</div>
+        <div className="room-player-meta"><b>{member.player?.nickname||"ผู้เล่น"}</b><span>PLAYER {String(member.seat_no??index+1).padStart(2,"0")}</span></div>
+        <div className="room-player-badges">{member.player_id===activeRoomData.host_player_id&&<span className="host-pill">HOST</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
+       </article>)}
+       {Array.from({length:Math.max(0,activeRoomData.max_players-roomPlayerCount)}).map((_,index)=><article className="room-player-card room-empty-slot" key={"empty-"+index}><div className="room-player-avatar"><Users size={17}/></div><div className="room-player-meta"><b>รอผู้เล่นเข้าร่วม</b><span>OPEN SEAT</span></div><span className="empty-seat-dot"/></article>)}
+      </div>
+     </section>
+     <aside className="room-control-panel">
+      <div className="micro-label">ROOM CONTROL</div>
+      <h2>{isRoomHost?"คุณเป็น Host":"ยินดีต้อนรับ"}</h2>
+      <p>{isRoomHost?"คุณสามารถเริ่มเกมได้เมื่อผู้เล่นครบขั้นต่ำและทุกคนกดพร้อม": "กดพร้อมเมื่อคุณพร้อมเล่น Host จะเริ่มเกมเมื่อครบเงื่อนไข"}</p>
+      <div className="room-progress-stats"><div><span>จำนวนผู้เล่น</span><b>{roomPlayerCount} / {activeRoomData.game.min_players} ขั้นต่ำ</b></div><div className="room-progress-track"><i style={{width:Math.min(100,roomPlayerCount/activeRoomData.game.min_players*100)+"%"}}/></div><div><span>ผู้เล่นที่พร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div></div>
+      {activeRoomData.status==="waiting"&&<>
+       <button className={"room-ready-button "+(myRoomMember?.is_ready?"ready":"")} disabled={roomBusy||!myRoomMember} onClick={()=>void setMyReady(!myRoomMember?.is_ready)}>{myRoomMember?.is_ready?"ยกเลิกสถานะพร้อม":"ฉันพร้อมแล้ว"} <ChevronRight size={17}/></button>
+       {isRoomHost?<button className="room-start-button" disabled={roomBusy||!roomAllReady} onClick={()=>void startRoomGame()}><Gamepad2 size={17}/> เริ่มเกม</button>:<div className="room-host-hint"><ShieldCheck size={15}/> รอ Host กดเริ่มเกม</div>}
+       {!roomAllReady&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน และทุกคนต้องกดพร้อม</div>}
+      </>}
+      {activeRoomData.status==="playing"&&<div className="room-started-note"><Sparkles size={19}/><b>ห้องเริ่มแล้ว</b><span>ระบบหน้าการเล่นจริงของเกมนี้ยังอยู่ระหว่างการพัฒนา</span></div>}
+      {activeRoomData.status==="closed"&&<div className="room-started-note"><b>ห้องนี้ปิดแล้ว</b><span>Host ออกจากห้องหรือปิดห้องไปแล้ว</span></div>}
+      <button className="room-back-button" onClick={()=>void leaveRoom()} disabled={roomBusy}>กลับไปหน้าเลือกเกม</button>
+     </aside>
+    </div>
+   </main>}
+  {notice&&<div className="toast room-toast" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="ปิด"><X size={15}/></button></div>}
+ </div>;
  return <div ref={appShellRef} className={["app-shell",isImmersive?"immersive":"",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element && event.target.closest("button,a"))playUiClick();}}>
   <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
   <header className="topbar">
