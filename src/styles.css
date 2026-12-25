@@ -640,3 +640,72 @@ button,a,input{touch-action:manipulation}
 .room-join-seat-button{width:100%;min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d4b47b;border-radius:7px;background:linear-gradient(110deg,#9b7441,#624526);color:#fff1d7;font-size:11px;box-shadow:0 6px 18px #0004}
 .room-join-seat-button:disabled{opacity:.4;cursor:not-allowed}
 .room-join-seat-panel>small{color:#d89a9a;font-size:9px}
+
+
+/* ILLUSTRATED WEREWOLF ARENA + VISIBLE MAGIC FX */
+.central-machine-scene{background:#090d19;box-shadow:inset 0 0 80px #09081599,0 12px 35px #0008}
+.machine-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.94;filter:saturate(.82) brightness(.72);transform:scale(1.035);animation:machine-scene-drift 28s ease-in-out infinite alternate}
+.central-machine-scene.day .machine-scene-art{filter:saturate(.8) brightness(.82)}
+.central-machine-scene.voting .machine-scene-art{filter:saturate(.55) hue-rotate(315deg) brightness(.55)}
+.central-machine-scene.ended .machine-scene-art{filter:saturate(.65) sepia(.16) brightness(.7)}
+.machine-scene-vignette{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 48%,transparent 25%,#08091338 67%,#080812c9 100%),linear-gradient(0deg,#090a14a6,transparent 45%,#080a1866);pointer-events:none}
+.machine-atmosphere{z-index:2;opacity:.48;background-image:radial-gradient(#f1d59a99 1px,transparent 1px),radial-gradient(#b7a0d977 1px,transparent 1px);background-size:73px 73px,109px 109px;background-position:0 0,31px 47px;animation:machine-star-shift 36s linear infinite}
+.machine-aurora{position:absolute;z-index:2;inset:-25% -15%;pointer-events:none;background:linear-gradient(115deg,transparent 24%,#8674c01a 38%,#c2a3dc22 48%,transparent 63%);filter:blur(30px);transform:translateX(-16%);animation:machine-aurora-flow 15s ease-in-out infinite alternate}
+.central-machine-scene.day .machine-aurora{background:linear-gradient(115deg,transparent 24%,#e8c68a23 38%,#f4dbad31 48%,transparent 63%)}
+.central-machine-scene.voting .machine-aurora{background:linear-gradient(115deg,transparent 24%,#c7506030 38%,#9d426035 48%,transparent 63%)}
+.machine-fog-layer{position:absolute;z-index:3;inset:35% -20% 0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(transparent,#000 20%,#000 75%,transparent)}
+.machine-fog-layer i{position:absolute;width:70%;height:72px;left:-15%;top:18%;border-radius:50%;background:radial-gradient(ellipse,#c4b1d23d 0%,#a99bb51c 42%,transparent 74%);filter:blur(15px);animation:machine-fog-drift 19s ease-in-out infinite alternate}
+.machine-fog-layer i:nth-child(2){left:35%;top:48%;width:78%;height:95px;animation-duration:25s;animation-delay:-8s;opacity:.75}
+.machine-fog-layer i:nth-child(3){left:-8%;top:70%;width:80%;height:75px;animation-duration:22s;animation-delay:-13s;opacity:.55}
+.central-machine-scene.day .machine-fog-layer i{background:radial-gradient(ellipse,#fff0d14d 0%,#fff2d42b 42%,transparent 74%)}
+.machine-spark-layer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.machine-spark-layer i{position:absolute;width:3px;height:3px;border-radius:50%;background:#f3d69c;box-shadow:0 0 7px 2px #e4c18b99,0 0 17px #f3d69c66;opacity:0;animation:machine-firefly 5.5s ease-in-out infinite}
+.machine-spark-layer i:nth-child(3n){width:2px;height:2px;background:#d7c2f6;box-shadow:0 0 9px 2px #bda5f6aa;animation-duration:7s}
+.machine-spark-layer i:nth-child(4n){width:4px;height:4px;background:#d6a36d;box-shadow:0 0 11px 3px #c9804e99;animation-duration:6.3s}
+.central-machine-scene.day .machine-spark-layer i{background:#ffe5ae;box-shadow:0 0 8px 2px #ffe1a6aa}
+.machine-rune-circle{position:absolute;z-index:3;left:50%;top:50%;width:min(43%,420px);aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #dec18c66;border-radius:50%;box-shadow:0 0 0 8px #d0ad7120,0 0 0 18px #d0ad7111,0 0 33px #d7b47726,inset 0 0 28px #d7b47716;animation:machine-rune-turn 48s linear infinite;pointer-events:none}
+.machine-rune-circle:before,.machine-rune-circle:after{content:"";position:absolute;inset:8%;border:1px dashed #e6c88b5c;border-radius:50%}
+.machine-rune-circle:after{inset:19%;border-style:solid;border-color:#a68bd24a;transform:rotate(45deg);border-radius:27%}
+.machine-rune-circle span{position:absolute;color:#efd7a3;text-shadow:0 0 9px #e2c17e99;font-size:13px}
+.machine-rune-circle span:nth-child(1){left:48%;top:-9px}
+.machine-rune-circle span:nth-child(2){right:2%;top:47%}
+.machine-rune-circle span:nth-child(3){left:48%;bottom:-9px}
+.machine-rune-circle span:nth-child(4){left:-7px;top:47%}
+.machine-orbit{z-index:3;border-color:#ecd29a45;box-shadow:0 0 0 23px #d6b67c13,0 0 0 48px #d6b67c0b,0 0 24px #d6b67c17;animation:machine-orbit-pulse 5s ease-in-out infinite}
+.machine-orbit-two{animation:machine-orbit-pulse 7s ease-in-out infinite reverse}
+.machine-table{z-index:4;animation:machine-table-hover 5s ease-in-out infinite;box-shadow:0 0 0 3px #241b19,0 0 0 7px #d6b67c55,0 18px 55px #000d,0 0 55px #d6b67c42}
+.machine-table:before{content:"";position:absolute;inset:-18px;border-radius:50%;border:1px solid #e8c98952;box-shadow:0 0 22px #d9b77832,inset 0 0 20px #d9b77818;animation:machine-halo-pulse 3.2s ease-in-out infinite}
+.machine-table:after{content:"";position:absolute;inset:-29px;border-radius:50%;border:1px dashed #e4c58a46;animation:machine-rune-turn 34s linear infinite reverse}
+.machine-table-surface{background:radial-gradient(circle at 50% 35%,#76518a,#2b1e3d 55%,#110e1b);box-shadow:inset 0 0 34px #050408,inset 0 0 0 2px #dfc18388,0 0 34px #a883d044}
+.machine-table-core{color:#f3d895;text-shadow:0 0 10px #d2a761aa,0 0 25px #c19445aa;animation:machine-core-glow 2.8s ease-in-out infinite}
+.central-machine-seat{z-index:6;animation:machine-seat-enter .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .25s,border-color .25s,box-shadow .25s}
+.central-machine-seat:hover{transform:translate(-50%,-50%) scale(1.07);z-index:8;border-color:#f0d49b;box-shadow:0 0 22px #d8b47848,0 9px 22px #000b}
+.machine-seat-avatar{position:relative;overflow:hidden;background:#241b30 url("/images/werewolf-player-avatar.svg") center/cover no-repeat;border:1px solid #e3c184;box-shadow:0 0 10px #b9985e66,0 0 22px #a98acb33}
+.machine-seat-avatar>span{position:absolute;right:-2px;bottom:-2px;min-width:14px;height:14px;display:grid;place-items:center;padding:0 3px;border:1px solid #d9c18b;border-radius:50%;background:#281c34;color:#fff0cf;font:700 7px Orbitron,sans-serif;text-shadow:0 1px 3px #000}
+.machine-seat-avatar.dead{filter:grayscale(1) brightness(.55)}
+.central-machine-seat.eliminated{border-color:#79626c;box-shadow:0 0 10px #8a667022,0 7px 18px #0009}
+.machine-scene-caption{z-index:7;text-shadow:0 1px 7px #000,0 0 9px #ebd4a5}
+.machine-autopilot-status{box-shadow:0 0 24px #64b98713;position:relative;overflow:hidden}
+.machine-autopilot-status:after{content:"";position:absolute;inset:0;width:35%;background:linear-gradient(90deg,transparent,#8ed6ad15,transparent);transform:translateX(-140%);animation:machine-status-scan 5s ease-in-out infinite;pointer-events:none}
+@keyframes machine-scene-drift{from{transform:scale(1.035) translate3d(-.5%,0,0)}to{transform:scale(1.11) translate3d(.5%,-.6%,0)}}
+@keyframes machine-star-shift{from{background-position:0 0,31px 47px}to{background-position:73px 109px,140px 156px}}
+@keyframes machine-aurora-flow{from{transform:translateX(-16%) rotate(-2deg);opacity:.35}to{transform:translateX(16%) rotate(2deg);opacity:.8}}
+@keyframes machine-fog-drift{from{transform:translateX(-8%) scaleX(.9)}to{transform:translateX(22%) scaleX(1.2)}}
+@keyframes machine-firefly{0%,100%{opacity:0;transform:translate3d(0,12px,0) scale(.5)}25%{opacity:.85}55%{opacity:.65;transform:translate3d(18px,-27px,0) scale(1.2)}80%{opacity:.1}}
+@keyframes machine-rune-turn{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes machine-orbit-pulse{0%,100%{opacity:.42;filter:brightness(.8)}50%{opacity:1;filter:brightness(1.4)}}
+@keyframes machine-halo-pulse{0%,100%{opacity:.35;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes machine-table-hover{0%,100%{filter:brightness(.96);margin-top:0}50%{filter:brightness(1.13);margin-top:-3px}}
+@keyframes machine-core-glow{0%,100%{text-shadow:0 0 7px #d2a76188,0 0 14px #c1944577}50%{text-shadow:0 0 12px #f1d99b,0 0 30px #d4a755}}
+@keyframes machine-seat-enter{from{opacity:0;filter:blur(5px);margin-top:10px}to{opacity:1;filter:blur(0);margin-top:0}}
+@keyframes machine-status-scan{0%,35%{transform:translateX(-140%)}70%,100%{transform:translateX(360%)}}
+@media(max-width:700px){
+ .machine-rune-circle{width:48%}
+ .machine-rune-circle span{font-size:9px}
+ .machine-table:before{inset:-12px}
+ .machine-table:after{inset:-20px}
+ .machine-seat-avatar{width:23px;height:23px}
+}
+@media(prefers-reduced-motion:reduce){
+ .machine-scene-art,.machine-atmosphere,.machine-aurora,.machine-fog-layer i,.machine-spark-layer i,.machine-rune-circle,.machine-orbit,.machine-table,.machine-table:before,.machine-table:after,.machine-table-core,.central-machine-seat,.machine-autopilot-status:after{animation:none!important;transition:none!important}
+}
