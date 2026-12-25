@@ -360,3 +360,19 @@ button,a,input{touch-action:manipulation}
  .room-player-card{min-height:63px;padding:8px}
 }
 @media(max-width:380px){.room-screen-actions{flex-wrap:wrap}.room-live-status{width:100%}.room-player-badges{gap:3px}.room-player-avatar{width:33px;height:33px}}
+
+/* Host test bot controls */
+.room-bot-summary{margin-top:9px;padding-top:9px;border-top:1px solid #ffffff14}
+.room-bot-summary b{color:#a9e3fa!important}
+.room-bot-tools{margin-top:15px;padding:13px;border:1px solid #71b7d64a;border-radius:9px;background:linear-gradient(140deg,#1a30401f,#17202b70)}
+.room-bot-tools-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.room-bot-tools-title>span:last-child{color:#91d5ec;font:9px Orbitron,sans-serif;letter-spacing:.7px}
+.room-bot-fill-button,.room-bot-remove-button{width:100%;min-height:39px;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px}
+.room-bot-fill-button{border:1px solid #67b5d7a6;background:linear-gradient(100deg,#23617a66,#3157816b);color:#c6efff}
+.room-bot-fill-button:hover:not(:disabled){background:#286b8d85;border-color:#9be2ff}
+.room-bot-remove-button{margin-top:7px;border:1px solid #ffffff20;background:#ffffff08;color:#b8afc7}
+.room-bot-remove-button:hover:not(:disabled){border-color:#d38a8a88;background:#8b303020;color:#f0c6c6}
+.room-bot-fill-button:disabled,.room-bot-remove-button:disabled{opacity:.38;cursor:not-allowed}
+.room-bot-tools>p{margin:8px 0 0;text-align:center;color:#8d9aa5;font-size:9px;line-height:1.6}
+.bot-pill{padding:4px 6px;border-radius:4px;background:#1f668633;border:1px solid #63c9ee66;color:#91ddf9;font:8px Orbitron,sans-serif;letter-spacing:.7px}
+@media(max-width:620px){.room-bot-tools{padding:11px}.room-bot-fill-button,.room-bot-remove-button{min-height:42px}}
