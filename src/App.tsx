@@ -90,7 +90,6 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
  },[roomId,refresh]);
  useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");},[roomId]);
  const players=game?.players??[];
- const me=players.find(p=>p.is_me);
  const living=players.filter(p=>p.is_alive);
  const framed=players.find(p=>p.player_id===game?.public_state?.framed_player_id);
  const stage=game?.phase||"night";
