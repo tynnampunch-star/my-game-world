@@ -852,3 +852,17 @@ button,a,input{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  .village-scenery,.village-fog i,.village-embers i,.village-light-sweep,.village-person,.villager-fullbody{animation:none!important;transition:none!important}
 }
+
+
+/* Creator-only public monitor: room creator is SYSTEM HOST, not a player. */
+.machine-spectator-status{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 16px;padding:16px 19px;border:1px solid #a87b674f;border-radius:9px;background:linear-gradient(105deg,#21151c,#11121b 65%,#20131b);box-shadow:0 12px 30px #0006}
+.machine-spectator-status>div:first-child{display:flex;flex-direction:column;gap:5px}
+.machine-spectator-status>div:first-child>b{font-size:13px;color:#f0dfcf}
+.machine-spectator-status>div:first-child>small{font-size:10px;color:#a99aa0;line-height:1.5}
+.machine-spectator-stats{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex-wrap:wrap}
+.machine-spectator-stats>span{display:flex;flex-direction:column;gap:4px;color:#a99aa0;font-size:9px}
+.machine-spectator-stats b{color:#e8c59e;font-size:11px;font-weight:600}
+@media(max-width:620px){
+ .machine-spectator-status{align-items:flex-start;flex-direction:column;padding:13px}
+ .machine-spectator-stats{justify-content:flex-start;gap:10px 18px}
+}
