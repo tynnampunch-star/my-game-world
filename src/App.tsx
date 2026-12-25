@@ -183,6 +183,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     {stage!=="ended"&&<div className="machine-autopilot-status"><i/><div><b>เครื่องกลางกำลังควบคุมเกมอัตโนมัติ</b><small>{stage==="night"?"รอคำสั่งลับ 30 วินาที แล้วสรุปผลกลางคืน":stage==="day"?"เปิดช่วงอภิปราย 45 วินาที แล้วเข้าสู่การโหวต":"ปิดผลโหวตเมื่อมีเสียงเกินครึ่ง หรือหมดเวลา 30 วินาที"}</small></div><span>ACTIVE</span></div>}
     {stage==="ended"&&<div className="machine-game-result"><b>{game.public_state.winner==="village"?"ฝ่ายชาวบ้านชนะ!":"ฝ่ายหมาป่าชนะ!"}</b><span>เครื่องกลางสรุปผลเกมเรียบร้อยแล้ว</span></div>}
    </section>}
+   {isRoomCreator&&<>
    <section className={"werewolf-village-stage "+stage} aria-label="ฉากหมู่บ้านมนุษย์หมาป่า">
     <img className="village-scenery" src="/images/werewolf-village-night.svg" alt="" aria-hidden="true"/>
     <div className="village-vignette"/>
@@ -236,6 +237,7 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     <div className={stage==="ended"?"active":""}><span>✦</span><b>ประกาศผล</b></div>
    </div>
    {!isSeatedPlayer&&<section className="machine-spectator-status"><div><span className="micro-label">SYSTEM HOST MONITOR</span><b>คุณกำลังดูเกมในฐานะเครื่องกลาง</b><small>หน้าจอนี้แสดงข้อมูลสาธารณะเท่านั้น ไม่มีบทบาทผู้เล่นหรือปุ่มคำสั่งส่วนตัว</small></div><div className="machine-spectator-stats"><span>สถานะ <b>{phaseName}</b></span><span>ผู้เล่นที่ยังอยู่ <b>{living.length}/{players.length}</b></span>{stage==="voting"&&<span>คะแนนที่ส่ง <b>{game.votes_cast}/{living.length}</b></span>}</div></section>}
+   </>}
    {isSeatedPlayer&&<div className="werewolf-layout">
     <section className="werewolf-board-panel">
      <div className="werewolf-panel-head"><div><span className="micro-label">VILLAGE BOARD</span><h2>ผู้เล่นในหมู่บ้าน</h2></div><span className="werewolf-count">{living.length} / {players.length} ALIVE</span></div>
