@@ -16,7 +16,7 @@ import {
 
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
 type Profile = { nickname:string; avatar_url:string|null };
-type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string}|null };
+type RoomPlayerRow = { id:string; player_id:string; seat_no:number|null; is_ready:boolean; player:{id:string;nickname:string;is_bot:boolean}|null };
 type RoomData = { id:string; room_code:string; status:"waiting"|"playing"|"finished"|"closed"; max_players:number; host_player_id:string; game:{slug:string;title:string;min_players:number;max_players:number}; players:RoomPlayerRow[] };
 type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
@@ -150,7 +150,7 @@ export default function App(){
    const {data:ownPlayer}=await supabase.from("players").select("id").eq("auth_user_id",userId).maybeSingle();
    setCurrentPlayerId(ownPlayer?.id??null);
    const {data:members,error:memberError}=await supabase.from("room_players")
-    .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname)")
+    .select("id,player_id,seat_no,is_ready,player:players!room_players_player_id_fkey(id,nickname,is_bot)")
     .eq("room_id",id).is("left_at",null).order("seat_no",{ascending:true});
    if(memberError)throw memberError;
    const gameValue=Array.isArray(room.game)?room.game[0]:room.game;
@@ -224,6 +224,32 @@ export default function App(){
   const {error}=await supabase.rpc("set_room_ready",{p_room_id:activeRoomId,p_is_ready:next});
   if(error)setNotice(error.message);else{playSuccess();void refreshRoom(activeRoomId);}
   setRoomBusy(false);
+ }
+ async function fillRoomWithBots(){
+  if(!supabase||!activeRoomId||!activeRoomData)return;
+  const openSeats=activeRoomData.max_players-roomPlayerCount;
+  if(openSeats<=0){setNotice("ห้องเต็มแล้ว ไม่มีที่ว่างสำหรับบอท");return;}
+  setRoomBusy(true);
+  try{
+   const {data,error}=await supabase.rpc("add_room_bots",{p_room_id:activeRoomId,p_count:openSeats});
+   if(error)throw error;
+   await refreshRoom(activeRoomId);
+   playSuccess();
+   setNotice("เพิ่มบอทเข้าห้องแล้ว "+String(data??openSeats)+" ตัว");
+  }catch(error){setNotice(error instanceof Error?error.message:"เพิ่มบอทไม่สำเร็จ");}
+  finally{setRoomBusy(false);}
+ }
+ async function removeRoomBots(){
+  if(!supabase||!activeRoomId)return;
+  setRoomBusy(true);
+  try{
+   const {data,error}=await supabase.rpc("remove_room_bots",{p_room_id:activeRoomId});
+   if(error)throw error;
+   await refreshRoom(activeRoomId);
+   playSuccess();
+   setNotice("นำบอทออกจากห้องแล้ว "+String(data??0)+" ตัว");
+  }catch(error){setNotice(error instanceof Error?error.message:"นำบอทออกไม่สำเร็จ");}
+  finally{setRoomBusy(false);}
  }
  async function startRoomGame(){
   if(!supabase||!activeRoomId)return;
@@ -335,6 +361,7 @@ export default function App(){
  const isRoomHost=Boolean(activeRoomData&&myRoomMember&&activeRoomData.host_player_id===myRoomMember.player_id);
  const roomReadyCount=activeRoomData?.players.filter(p=>p.is_ready).length??0;
  const roomPlayerCount=activeRoomData?.players.length??0;
+ const roomBotCount=activeRoomData?.players.filter(p=>p.player?.is_bot).length??0;
  const roomAllReady=Boolean(activeRoomData&&roomPlayerCount>=activeRoomData.game.min_players&&roomReadyCount===roomPlayerCount);
  const requiresNickname=Boolean(session&&profileLoaded&&(!profile?.nickname||profile.nickname.trim()===""||profile.nickname==="PLAYER"));
  const authGateShell=<div className={["app-shell","auth-gate-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
@@ -414,7 +441,7 @@ export default function App(){
        {activeRoomData.players.map((member,index)=><article className={"room-player-card "+(member.is_ready?"is-ready":"")} key={member.id}>
         <div className="room-player-avatar">{(member.player?.nickname||"?").slice(0,1).toUpperCase()}</div>
         <div className="room-player-meta"><b>{member.player?.nickname||"ผู้เล่น"}</b><span>PLAYER {String(member.seat_no??index+1).padStart(2,"0")}</span></div>
-        <div className="room-player-badges">{member.player_id===activeRoomData.host_player_id&&<span className="host-pill">HOST</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
+        <div className="room-player-badges">{member.player_id===activeRoomData.host_player_id&&<span className="host-pill">HOST</span>}{member.player?.is_bot&&<span className="bot-pill">BOT</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
        </article>)}
        {Array.from({length:Math.max(0,activeRoomData.max_players-roomPlayerCount)}).map((_,index)=><article className="room-player-card room-empty-slot" key={"empty-"+index}><div className="room-player-avatar"><Users size={17}/></div><div className="room-player-meta"><b>รอผู้เล่นเข้าร่วม</b><span>OPEN SEAT</span></div><span className="empty-seat-dot"/></article>)}
       </div>
@@ -423,8 +450,10 @@ export default function App(){
       <div className="micro-label">ROOM CONTROL</div>
       <h2>{isRoomHost?"คุณเป็น Host":"ยินดีต้อนรับ"}</h2>
       <p>{isRoomHost?"คุณสามารถเริ่มเกมได้เมื่อผู้เล่นครบขั้นต่ำและทุกคนกดพร้อม": "กดพร้อมเมื่อคุณพร้อมเล่น Host จะเริ่มเกมเมื่อครบเงื่อนไข"}</p>
-      <div className="room-progress-stats"><div><span>จำนวนผู้เล่น</span><b>{roomPlayerCount} / {activeRoomData.game.min_players} ขั้นต่ำ</b></div><div className="room-progress-track"><i style={{width:Math.min(100,roomPlayerCount/activeRoomData.game.min_players*100)+"%"}}/></div><div><span>ผู้เล่นที่พร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div></div>
+      <div className="room-progress-stats"><div><span>จำนวนผู้เล่น</span><b>{roomPlayerCount} / {activeRoomData.game.min_players} ขั้นต่ำ</b></div><div className="room-progress-track"><i style={{width:Math.min(100,roomPlayerCount/activeRoomData.game.min_players*100)+"%"}}/></div><div><span>ผู้เล่นที่พร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div>{roomBotCount>0&&<div className="room-bot-summary"><span>บอททดสอบ</span><b>{roomBotCount} ตัว</b></div>}</div>
       {activeRoomData.status==="waiting"&&<>
+       {isRoomHost&&<div className="room-bot-tools"><div className="room-bot-tools-title"><span className="micro-label">TEST PLAYERS</span><span>{roomBotCount} / {activeRoomData.max_players} BOT</span></div><button className="room-bot-fill-button" disabled={roomBusy||roomPlayerCount>=activeRoomData.max_players} onClick={()=>void fillRoomWithBots()}><Users size={16}/> เติมบอทให้เต็มห้อง</button><button className="room-bot-remove-button" disabled={roomBusy||roomBotCount===0} onClick={()=>void removeRoomBots()}>นำบอทออกทั้งหมด</button><p>บอทจะเข้ามาแทนที่นั่งว่างและกดพร้อมให้อัตโนมัติ</p></div>}
+      
        <button className={"room-ready-button "+(myRoomMember?.is_ready?"ready":"")} disabled={roomBusy||!myRoomMember} onClick={()=>void setMyReady(!myRoomMember?.is_ready)}>{myRoomMember?.is_ready?"ยกเลิกสถานะพร้อม":"ฉันพร้อมแล้ว"} <ChevronRight size={17}/></button>
        {isRoomHost?<button className="room-start-button" disabled={roomBusy||!roomAllReady} onClick={()=>void startRoomGame()}><Gamepad2 size={17}/> เริ่มเกม</button>:<div className="room-host-hint"><ShieldCheck size={15}/> รอ Host กดเริ่มเกม</div>}
        {!roomAllReady&&<div className="room-validation-note">ต้องมีผู้เล่นอย่างน้อย {activeRoomData.game.min_players} คน และทุกคนต้องกดพร้อม</div>}
