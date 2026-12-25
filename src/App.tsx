@@ -5,7 +5,7 @@ import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
   Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2,
   UserRound, LogOut, Mail, LockKeyhole, ShieldCheck, AudioWaveform, Music2,
-  Volume2, SlidersHorizontal, EyeOff
+  Volume2, SlidersHorizontal, EyeOff, Copy
 } from "lucide-react";
 import { isSupabaseConfigured, loadPublishedGames, supabase, type Game } from "./lib/supabase";
 import {
@@ -377,7 +377,7 @@ export default function App(){
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
    <div className="room-screen-actions">
     <span className="room-live-status"><i/> LIVE ROOM</span>
-    <button className="room-copy-code" onClick={copyRoomCode}><span>ROOM CODE</span><b>{activeRoomData?.room_code||roomCode||"------"}</b><icon className="room-copy-symbol"><Copy size={14}/></icon></button>
+    <button className="room-copy-code" onClick={copyRoomCode}><span>ROOM CODE</span><b>{activeRoomData?.room_code||roomCode||"------"}</b><Copy size={14} className="room-copy-symbol"/></button>
     <button className="room-exit-button" onClick={()=>void leaveRoom()} disabled={roomBusy}><LogOut size={15}/> ออกจากห้อง</button>
    </div>
   </header>
@@ -453,7 +453,7 @@ export default function App(){
    <section className="welcome-strip"><div className="welcome-left"><div className="avatar">{session?<ShieldCheck size={19}/>:<Gamepad2 size={19}/>}</div><div><span className="micro-label">{session?"MEMBER ACCOUNT":"GUEST PLAYER"}</span><b>{nickname}</b></div></div><div className="welcome-right">{editingName?<div className="name-edit"><input value={draftName} maxLength={18} placeholder="ชื่อเล่น 1–18 ตัวอักษร" onChange={e=>setDraftName(e.target.value)}/><button onClick={saveName}>บันทึก</button></div>:<button className="text-action" onClick={()=>{setDraftName(nickname==="PLAYER"?"":nickname);setEditingName(true)}}>เปลี่ยนชื่อผู้เล่น <ChevronRight size={14}/></button>}<span className="divider-v"/><span className="connection"><i className={dbState==="connected"?"online":dbState==="offline"?"offline":"waiting"}/>{dbState==="connected"?"CONNECTED":dbState==="offline"?"LOCAL PREVIEW":"CONNECTING"}</span></div></section>
    <section id="games" className="games-section"><div className="section-heading"><div><div className="eyebrow"><span className="tiny-line"/> THE PLAYGROUND</div><h2>เลือกเกมของคุณ<span>.</span></h2><p>หนึ่งโลก หลายเกม ความสนุกไม่มีขีดจำกัด</p></div><div className="game-count"><b>{String(games.filter(g=>g.status==="live").length).padStart(2,"0")}</b><span>AVAILABLE<br/>GAMES</span></div></div>
     <div className="game-tools"><div className="category-tabs">{["ทั้งหมด","เกมปาร์ตี้","สืบสวน","เกมใหม่"].map(c=><button key={c} className={activeCategory===c?"selected":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาเกม..."/></label></div>
-    <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><img className="game-art-img" src={g.id==="werewolf"?"/images/werewolf-cover.svg":g.id==="cs-files"?"/images/cs-files-cover.svg":"/images/portal-nebula.svg"} alt="" aria-hidden="true"/><div className="game-art-scrim"/><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"เข้าสู่เกม":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
+    <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><img className="game-art-img" src={g.id==="werewolf"?"/images/werewolf-cover.svg":g.id==="cs-files"?"/images/cs-files-cover.svg":"/images/portal-nebula.svg"} alt="" aria-hidden="true"/><div className="game-art-scrim"/><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"สร้างห้อง":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
     {filtered.length===0&&<div className="empty-state">ไม่พบเกมที่ค้นหา ลองใช้คำค้นอื่นดูนะ</div>}
    </section>
    <section id="recent" className="lower-panel"><img className="lobby-preview-art" src="/images/lobby-scene.svg" alt="" aria-hidden="true"/><div className="lower-icon"><Clock3 size={21}/></div><div><span className="micro-label">YOUR GAME HISTORY</span><h3>ทุกการเล่น คือความทรงจำ</h3><p>ประวัติการเล่นจะแสดงที่นี่เมื่อเริ่มเล่นเกม</p></div><span className="history-empty">NO ACTIVITY YET</span></section>
@@ -461,6 +461,16 @@ export default function App(){
   </main>
   {notice&&<div className="toast" role="status">{notice}<button aria-label="ปิด" onClick={()=>setNotice("")}><X size={15}/></button></div>}
   {showJoin&&<div className="modal-backdrop" onClick={()=>setShowJoin(false)}><div className="join-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowJoin(false)}><X/></button><div className="modal-icon"><Users size={26}/></div><div className="eyebrow">JOIN YOUR FRIENDS</div><h2>เข้าร่วมห้องเกม</h2><p>กรอกรหัสห้อง 6 ตัวอักษรที่เพื่อนของคุณส่งมา</p><input className="room-input" value={roomCode} maxLength={6} placeholder="เช่น A1B2C3" onChange={e=>setRoomCode(e.target.value.toUpperCase())}/><button className="primary-btn modal-submit" onClick={joinRoom}>เข้าร่วมห้อง <ChevronRight size={17}/></button></div></div>}
+  {showCreateRoom&&<div className="modal-backdrop" onClick={()=>{if(!roomBusy)setShowCreateRoom(false);}}><div className="create-room-modal" onClick={e=>e.stopPropagation()}>
+   <button className="modal-close" disabled={roomBusy} onClick={()=>setShowCreateRoom(false)}><X/></button>
+   <div className="modal-icon"><Gamepad2 size={26}/></div><div className="eyebrow">CREATE A ROOM</div><h2>สร้างห้อง {selectedGame.title}</h2>
+   <p>ตั้งค่าห้องก่อนส่งรหัสเชิญเพื่อนเข้ามาเล่น</p>
+   <div className="create-game-summary"><img src={selectedGameSlug==="werewolf"?"/images/werewolf-cover.svg":"/images/cs-files-cover.svg"} alt=""/><div><b>{selectedGame.title}</b><span>{selectedGameSlug==="werewolf"?"เกมปาร์ตี้จับโกหก":"เกมสืบสวนคดีปริศนา"}</span></div></div>
+   <div className="create-room-label"><span>จำนวนผู้เล่นสูงสุด</span><b>{selectedGameSlug==="cs-files"?"4 คน":maxPlayersChoice+" คน"}</b></div>
+   {selectedGameSlug==="werewolf"?<div className="player-count-options">{[5,6,7,8,9,10,11,12].map(count=><button type="button" key={count} className={maxPlayersChoice===count?"selected":""} onClick={()=>setMaxPlayersChoice(count)}>{count}</button>)}</div>:<div className="fixed-player-count"><Users size={16}/> C.S. FILES กำหนดผู้เล่น 4 คนต่อห้อง</div>}
+   <div className="create-room-rules"><ShieldCheck size={15}/> ผู้สร้างห้องจะเป็น Host และถูกตั้งเป็นพร้อมให้อัตโนมัติ</div>
+   <button className="primary-btn create-room-submit" disabled={roomBusy} onClick={()=>void createRoom()}>{roomBusy?"กำลังสร้างห้อง...":"สร้างห้องและรับรหัสเชิญ"} <ChevronRight size={17}/></button>
+  </div></div>}
   {showAuth&&<div className="modal-backdrop" onClick={()=>{if(!authBusy)setShowAuth(false);}}><div className="auth-modal" onClick={e=>e.stopPropagation()}>
    <button className="modal-close" disabled={authBusy} onClick={()=>setShowAuth(false)}><X/></button>
    <div className="modal-icon"><UserRound size={26}/></div>
