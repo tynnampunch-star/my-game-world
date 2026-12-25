@@ -5,7 +5,7 @@ import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
   Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2,
   UserRound, LogOut, Mail, LockKeyhole, ShieldCheck, AudioWaveform, Music2,
-  Volume2, VolumeX, SlidersHorizontal, EyeOff
+  Volume2, SlidersHorizontal, EyeOff
 } from "lucide-react";
 import { isSupabaseConfigured, loadPublishedGames, supabase, type Game } from "./lib/supabase";
 import {
