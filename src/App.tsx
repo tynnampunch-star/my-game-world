@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, PointerEvent as ReactPointerEvent, CSSProperties } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
@@ -123,8 +123,8 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
   if(!action){setNotice("บทบาทของคุณไม่มีความสามารถในช่วงนี้");return;}
   await callRpc("submit_werewolf_night_action",{p_room_id:roomId,p_action_type:action,p_target_player_id:target,p_secondary_target_player_id:secondary},"ส่งคำสั่งกลางคืนแล้ว");
  }
- function pointerDown(e:React.PointerEvent<HTMLButtonElement>){dragStart.current=e.clientY;setDragProgress(0);e.currentTarget.setPointerCapture(e.pointerId);}
- function pointerMove(e:React.PointerEvent<HTMLButtonElement>){if(dragStart.current!==null&&!roleRevealed){const delta=dragStart.current-e.clientY;setDragProgress(Math.max(0,Math.min(100,delta)));}}
+ function pointerDown(e:ReactPointerEvent<HTMLButtonElement>){dragStart.current=e.clientY;setDragProgress(0);e.currentTarget.setPointerCapture(e.pointerId);}
+ function pointerMove(e:ReactPointerEvent<HTMLButtonElement>){if(dragStart.current!==null&&!roleRevealed){const delta=dragStart.current-e.clientY;setDragProgress(Math.max(0,Math.min(100,delta)));}}
  function pointerUp(e:React.PointerEvent<HTMLButtonElement>){if(dragStart.current!==null){const delta=dragStart.current-e.clientY;if(delta>55)setRoleRevealed(true);else if(delta< -35)setRoleRevealed(false);dragStart.current=null;setDragProgress(0);}}
  const canUseWolf=Boolean(myRole?.role==="werewolf"&&myRole.is_wolf_leader);
  return <div className="room-screen-shell werewolf-game-shell" onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
@@ -157,7 +157,7 @@ function WerewolfGameView({roomId,roomCode,isHost,onLeave,notice,setNotice}:{roo
      <section className="werewolf-role-panel">
       <div className="werewolf-panel-head"><div><span className="micro-label">PRIVATE ROLE CARD</span><h2>บทบาทของคุณ</h2></div><span className="lock-label"><LockKeyhole size={13}/> PRIVATE</span></div>
       {!myRole?<div className="werewolf-role-loading">กำลังตรวจสอบบทบาทส่วนตัว...</div>:
-       <button className={"werewolf-role-card "+(roleRevealed?"revealed":"")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{dragStart.current=null;setDragProgress(0);}} style={{"--drag-progress":dragProgress+"px"} as React.CSSProperties}>
+       <button className={"werewolf-role-card "+(roleRevealed?"revealed":"")} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={()=>{dragStart.current=null;setDragProgress(0);}} style={{"--drag-progress":dragProgress+"px"} as CSSProperties}>
         {!roleRevealed?<><span className="role-card-seal"><LockKeyhole size={25}/></span><b>ลากการ์ดขึ้นเพื่อเปิด</b><small>YOUR ROLE IS SECRET</small><span className="role-card-hint">อย่าให้ผู้เล่นคนอื่นเห็นหน้าจอของคุณ</span></>:
          <><span className="role-card-seal open"><ShieldCheck size={24}/></span><span className="role-card-team">{myRole.team==="werewolf"?"ฝ่ายหมาป่า":"ฝ่ายชาวบ้าน"}</span><b className="role-card-name">{werewolfRoleName(myRole.role)}</b><small>{werewolfRoleDescription(myRole.role)}</small><span className="role-card-hint">แตะการ์ดเพื่อปิดบทบาท</span></>}
        </button>}
@@ -412,7 +412,7 @@ export default function App(){
   if(!supabase||!activeRoomId)return;
   setRoomBusy(true);
   const {error}=await supabase.rpc("start_game_room",{p_room_id:activeRoomId});
-  if(error)setNotice(error.message);else{playSuccess();setNotice("เริ่มห้องแล้ว ขั้นต่อไปจะเชื่อมหน้าการเล่นของเกมนี้");void refreshRoom(activeRoomId);}
+  if(error)setNotice(error.message);else{playSuccess();setNotice("เริ่มเกมแล้ว กำลังเปิดกระดานเกม");void refreshRoom(activeRoomId);}
   setRoomBusy(false);
  }
  async function leaveRoom(){
@@ -570,6 +570,7 @@ export default function App(){
   {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
   <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
  </form></div>;
+ if(activeRoomId&&activeRoomData?.game.slug==="werewolf"&&activeRoomData.status==="playing")return <WerewolfGameView key={activeRoomId} roomId={activeRoomId} roomCode={activeRoomData.room_code} isHost={isRoomHost} onLeave={()=>void leaveRoom()} notice={notice} setNotice={setNotice}/>;
  if(activeRoomId)return <div className={["room-screen-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
   <header className="room-screen-topbar">
    <a className="brand" href="#" onClick={e=>e.preventDefault()}><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
