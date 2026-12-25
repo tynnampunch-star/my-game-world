@@ -62,6 +62,22 @@ const werewolfSituationPrompts=[
  {title:"ระฆังโบสถ์ดังขึ้นเองทั้งที่ไม่มีคนอยู่ข้างใน",choices:["ไปดูที่โบสถ์","นับเสียงระฆัง","เรียกชาวบ้าน","หลบอยู่ในบ้าน"]},
  {title:"คุณพบจดหมายเปื้อนขี้เถ้าวางอยู่หน้าบ้าน",choices:["เปิดอ่าน","เก็บไว้ก่อน","นำไปให้ที่ลานกลาง","เผาทิ้ง"]},
 ];
+function makeWerewolfAvatarAssignments(players:WerewolfPublicPlayer[],roomId:string){
+ const ids=players.map(player=>player.player_id).sort();
+ const key=roomId+":"+ids.join("|");
+ let seed=2166136261;
+ for(const char of key){seed^=char.charCodeAt(0);seed=Math.imul(seed,16777619);}
+ const random=()=>{seed+=0x6D2B79F5;let value=seed;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return ((value^(value>>>14))>>>0)/4294967296;};
+ const avatars=Array.from({length:12},(_,index)=>index);
+ for(let i=avatars.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[avatars[i],avatars[j]]=[avatars[j],avatars[i]];}
+ const result:Record<string,number>={};
+ ids.forEach((id,index)=>{result[id]=avatars[index]??index%12;});
+ return result;
+}
+const werewolfStageSeats:[number,number][]=[
+ [7,49],[14,44],[22,41],[30,38],[38,36],[46,35],
+ [54,35],[62,36],[70,38],[78,41],[86,44],[93,49]
+];
 function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreator,isSeatedPlayer}:{roomId:string;roomCode:string;onLeave:()=>void;notice:string;setNotice:(s:string)=>void;isRoomCreator:boolean;isSeatedPlayer:boolean}){
  const [game,setGame]=useState<WerewolfPublicState|null>(null);
  const [myRole,setMyRole]=useState<WerewolfPrivateRole|null>(null);
@@ -102,6 +118,9 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
  useEffect(()=>{setRoleRevealed(false);setTargetOne("");setTargetTwo("");setHealTarget("");setPoisonTarget("");setVoteTarget("");setSituationChoice(null);},[roomId]);
  useEffect(()=>{const timer=window.setInterval(()=>setClockNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
  const players=game?.players??[];
+ const rosterSignature=players.map(player=>player.player_id).sort().join("|");
+ const avatarAssignments=useMemo(()=>makeWerewolfAvatarAssignments(players,roomId),[roomId,rosterSignature]);
+ const stageSeatStart=Math.max(0,Math.floor((12-Math.min(players.length,12))/2));
  const living=players.filter(p=>p.is_alive);
  const framed=players.find(p=>p.player_id===game?.public_state?.framed_player_id);
  const stage=game?.phase||"night";
@@ -170,43 +189,36 @@ function WerewolfGameView({roomId,roomCode,onLeave,notice,setNotice,isRoomCreato
     <div className="situation-copy"><span className="micro-label">RANDOM VILLAGE MOMENT · สีสันประจำคืน</span><b>{situation.title}</b><small>เลือกคำตอบเพื่อสร้างบรรยากาศเท่านั้น ไม่มีผลต่อบทบาท ความสามารถ หรือคะแนน</small></div>
     {isSeatedPlayer&&<div className="situation-choices">{situation.choices.map((choice,index)=><button type="button" key={choice} className={situationChoice===index?"selected":""} aria-pressed={situationChoice===index} onClick={()=>setSituationChoice(index)}><span>{index+1}</span>{choice}</button>)}</div>}
    </section>}
-   {isRoomCreator&&<section className={"central-machine-panel " + stage}>
-    <div className="central-machine-header">
-     <div><span className="machine-eyebrow">AUTOMATED GAME MASTER · 2D CENTRAL BOARD</span><h2>เครื่องกลาง</h2><p>กระดานควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</p></div>
-     <div className={"machine-phase-indicator " + stage}><span className="machine-indicator-light"/><b>{phaseName}</b><small>DAY {String(day).padStart(2,"0")} · {timerLabel}</small></div>
+   {isRoomCreator&&<section className={"central-machine-panel werewolf-game-master-screen "+stage}>
+    <div className="werewolf-master-topline">
+     <div className="werewolf-master-brand"><span>MY GAME WORLD · AUTOMATED GAME MASTER</span><b>WEREWOLF</b><small>ระบบควบคุมเกมส่วนกลาง · ไม่ใช่ผู้เล่น</small></div>
+     <div className={"werewolf-master-phase "+stage}><span>{stage==="night"?"☾":stage==="day"?"☀":stage==="voting"?"⚖":"✦"}</span><div><b>{phaseName}</b><small>คืนที่ {String(day).padStart(2,"0")} · เหลือ {timerLabel}</small></div></div>
+     <div className="werewolf-master-alive"><b>{living.length}/{players.length}</b><small>VILLAGERS ALIVE</small></div>
     </div>
-    <div className={"central-machine-scene "+stage} aria-label="กระดานเครื่องกลางแสดงผู้เล่นรอบโต๊ะ">
-     <img className="machine-scene-art" src={stage==="day"?"/images/werewolf-day.svg":"/images/werewolf-night.svg"} alt="" aria-hidden="true"/>
-     <div className="machine-scene-vignette"/>
-     <div className="machine-atmosphere"/>
-     <div className="machine-aurora"/>
-     <div className="machine-fog-layer"><i/><i/><i/></div>
-     <div className="machine-spark-layer">{Array.from({length:18},(_,i)=><i key={i} style={{left:((i*47)%97)+"%",top:((i*29)%86)+"%",animationDelay:((i%7)*-.7)+"s"}}/>)}</div>
-     <div className="machine-rune-circle"><span>ᚷ</span><span>✦</span><span>ᚹ</span><span>✧</span></div>
-     <div className="machine-orbit machine-orbit-one"/>
-     <div className="machine-orbit machine-orbit-two"/>
-     <div className="machine-table">
-      <div className="machine-table-rim"><div className="machine-table-surface">
-       <span className="machine-table-mark">MY GAME WORLD</span>
-       <b>GAME MASTER</b>
-       <span className="machine-table-core">MWG <i>✦</i> CORE</span>
-       <small>{stage==="night"?"THE VILLAGE SLEEPS":stage==="day"?"THE VILLAGE AWAKENS":stage==="voting"?"VOTE IN PROGRESS":"GAME COMPLETE"}</small>
-      </div></div>
+    <div className={"werewolf-master-stage "+stage} aria-label="ฉากห้องประชุม Werewolf จากโปรเจกต์ที่อัปโหลด">
+     <div className="werewolf-master-background" role="img" aria-label={stage==="day"?"ฉากห้องประชุมกลางวัน":"ฉากห้องประชุมกลางคืน"}/>
+     <div className="werewolf-master-light-overlay"/>
+     <div className="werewolf-master-top-caption"><span>THE WEREWOLF COUNCIL</span><b>{stage==="night"?"ทุกคนหลับตา · NIGHT PHASE":stage==="day"?"ชาวบ้านตื่นแล้ว · DAY PHASE":stage==="voting"?"ลงคะแนน · VOTING PHASE":"เกมสิ้นสุด · FINAL RESULT"}</b></div>
+     <div className="werewolf-master-cast">
+      {players.slice(0,12).map((player,index)=>{
+       const seatIndex=Math.min(11,stageSeatStart+index);
+       const [left,top]=werewolfStageSeats[seatIndex];
+       const avatarIndex=avatarAssignments[player.player_id]??index;
+       const avatarColumn=avatarIndex%4;
+       const avatarRow=Math.floor(avatarIndex/4);
+       const backgroundPosition=(avatarColumn/3*100)+"% "+(avatarRow/2*100)+"%";
+       return <article key={player.player_id} className={"werewolf-stage-character "+(!player.is_alive?"is-dead":"")+(player.is_injured?" is-injured":"")+(player.is_me?" is-current-player":"")} style={{left:left+"%",top:top+"%"}}>
+        <span className="werewolf-stage-seat-no">{String(player.seat_no||index+1).padStart(2,"0")}</span>
+        <div className="werewolf-stage-avatar" role="img" aria-label={"ตัวละคร "+player.nickname} style={{backgroundPosition}}/>
+        <div className="werewolf-stage-name"><b>{player.nickname}</b><small>{!player.is_alive?"เสียชีวิต":player.is_injured?"บาดเจ็บสาหัส":player.is_bot?"BOT":"ALIVE"}</small></div>
+        {player.is_injured&&player.is_alive&&<span className="werewolf-stage-injury">!</span>}
+        {!player.is_alive&&<span className="werewolf-stage-dead-label">DEAD</span>}
+       </article>;
+      })}
      </div>
-     {players.map((player,index)=>{
-      const angle=(Math.PI*2*index)/Math.max(players.length,1);
-      const seatLeft=50+Math.cos(angle)*36;
-      const seatTop=50+Math.sin(angle)*36;
-      return <article key={player.player_id} className={"central-machine-seat "+(!player.is_alive?"eliminated":"")+(player.is_injured?" injured":"")} style={{left:seatLeft+"%",top:seatTop+"%"}}>
-       <span className="machine-seat-number">{String(player.seat_no||index+1).padStart(2,"0")}</span>
-       <span className={"machine-seat-avatar "+(!player.is_alive?"dead":"")}><span>{player.is_alive?player.nickname.slice(0,1).toUpperCase():"×"}</span></span>
-       <span className="machine-seat-info"><b>{player.nickname}</b><small>{!player.is_alive?"ELIMINATED":player.is_injured?"INJURED":player.is_bot?"BOT":player.is_host?"HOST":"ALIVE"}</small></span>
-       <i className="machine-seat-status"/>
-      </article>;
-     })}
-     <div className="machine-scene-caption"><span/> LIVE VILLAGE STATUS <span/></div>
+     <div className="werewolf-master-live-label"><i/> LIVE GAME SESSION · {players.length} PLAYERS</div>
     </div>
-    <div className="machine-console">
+    <div className="machine-console werewolf-master-console">
      <div className="machine-console-message"><span className="machine-console-kicker">ประกาศจากเครื่องกลาง</span><b>{game.public_state.announcement||phaseInstruction}</b></div>
      <div className="machine-console-stats"><span>ผู้เล่นเหลือ <b>{living.length}/{players.length}</b></span><span>หมาป่า <b>{game.public_state.wolf_count??(players.length>=10?3:players.length>=7?2:1)}</b></span>{stage==="voting"&&<span>ลงคะแนน <b>{game.votes_cast}/{living.length}</b></span>}</div>
     </div>
