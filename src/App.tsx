@@ -131,7 +131,7 @@ export default function App(){
     const clean=authNickname.trim();
     if(clean.length<1||clean.length>18){setNotice("ชื่อผู้เล่นต้องมี 1–18 ตัวอักษร");return;}
     if(authPassword.length<8){setNotice("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");return;}
-    const {data,error}=await supabase.auth.signUp({email,password:authPassword,options:{data:{nickname:clean}}});
+    const {data,error}=await supabase.auth.signUp({email,password:authPassword,options:{data:{nickname:clean},emailRedirectTo:window.location.origin}});
     if(error)throw error;
     setAuthPassword("");
     if(data.session){setShowAuth(false);setNotice("สมัครสมาชิกสำเร็จ ยินดีต้อนรับสู่ MY GAME WORLD");}
@@ -141,7 +141,7 @@ export default function App(){
     if(error)throw error;
     setShowAuth(false);setAuthPassword("");setNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
    }else if(authMode==="recover"){
-    const {error}=await supabase.auth.resetPasswordForEmail(email);
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
     if(error)throw error;
     setAuthMode("login");setNotice("ส่งลิงก์ตั้งรหัสผ่านใหม่ไปยังอีเมลแล้ว");
    }else{
