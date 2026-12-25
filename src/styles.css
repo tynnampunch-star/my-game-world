@@ -630,3 +630,13 @@ button,a,input{touch-action:manipulation}
  .machine-autopilot-status b{font-size:9px}
  .machine-autopilot-status small{font-size:7px}
 }
+
+
+/* Explicit join seat after a system-hosted room is created */
+.room-join-seat-panel{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:13px;padding:17px 14px;border:1px solid #b79a6b55;border-radius:10px;background:linear-gradient(145deg,#2e241f73,#15121a)}
+.room-join-seat-icon{width:43px;height:43px;display:grid;place-items:center;border:1px solid #cfad7770;border-radius:50%;background:#9f7a3a24;color:#e9cd99}
+.room-join-seat-panel>b{color:#f0e3ce;font-size:13px;text-align:center}
+.room-join-seat-panel>p{max-width:310px;margin:0;color:#aa9c8d;font-size:10px;line-height:1.7;text-align:center}
+.room-join-seat-button{width:100%;min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d4b47b;border-radius:7px;background:linear-gradient(110deg,#9b7441,#624526);color:#fff1d7;font-size:11px;box-shadow:0 6px 18px #0004}
+.room-join-seat-button:disabled{opacity:.4;cursor:not-allowed}
+.room-join-seat-panel>small{color:#d89a9a;font-size:9px}
