@@ -1,13 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3, Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2 } from "lucide-react";
-import { isSupabaseConfigured, loadPublishedGames, type Game } from "./lib/supabase";
+import type { FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import {
+  Gamepad2, Search, Menu, X, ChevronRight, Users, Sparkles, Clock3,
+  Ghost, FileSearch, Gamepad, ArrowUpRight, Maximize2, Minimize2,
+  UserRound, LogOut, Mail, LockKeyhole, ShieldCheck, KeyRound
+} from "lucide-react";
+import { isSupabaseConfigured, loadPublishedGames, supabase, type Game } from "./lib/supabase";
+
 type GameCard = { id:string; title:string; subtitle:string; description:string; players:string; status:"live"|"soon"; category:string; art:string; tag:string; icon:"wolf"|"case"|"game" };
+type Profile = { nickname:string; avatar_url:string|null };
+type AuthMode = "login"|"signup"|"recover"|"new-password";
 const fallbackGames:GameCard[]=[
  {id:"werewolf",title:"WEREWOLF",subtitle:"ใครคือหมาป่าตัวจริง?",description:"เกมจับโกหก อ่านใจเพื่อน และเอาตัวรอดจากค่ำคืนสุดระทึก",players:"5–12 PLAYERS",status:"live",category:"ปาร์ตี้",art:"wolf-art",tag:"POPULAR",icon:"wolf"},
  {id:"cs-files",title:"C.S. FILES",subtitle:"แฟ้มคดีปริศนา",description:"สืบสวน วิเคราะห์หลักฐาน และไขคดีให้ได้ก่อนความจริงจะหายไป",players:"4 PLAYERS",status:"live",category:"สืบสวน",art:"case-art",tag:"MYSTERY",icon:"case"},
  {id:"coming-01",title:"NEW ADVENTURE",subtitle:"การผจญภัยครั้งใหม่",description:"พื้นที่สำหรับเกมใหม่ที่กำลังจะเปิดให้ทุกคนเข้ามาสนุกด้วยกัน",players:"COMING SOON",status:"soon",category:"ใหม่",art:"soon-art",tag:"COMING SOON",icon:"game"}
 ];
 function gameIcon(icon:GameCard["icon"]){return icon==="wolf"?<Ghost/>:icon==="case"?<FileSearch/>:<Gamepad/>;}
+function authErrorMessage(message:string){
+ const value=message.toLowerCase();
+ if(value.includes("invalid login credentials")) return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
+ if(value.includes("user already registered")) return "อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ";
+ if(value.includes("password")&&value.includes("at least")) return "รหัสผ่านสั้นเกินไป กรุณาตั้งรหัสผ่านใหม่";
+ if(value.includes("email")&&value.includes("invalid")) return "รูปแบบอีเมลไม่ถูกต้อง";
+ if(value.includes("email not confirmed")) return "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ";
+ if(value.includes("rate limit")) return "มีการขอรหัสหรือส่งอีเมลบ่อยเกินไป กรุณาลองใหม่ภายหลัง";
+ return message;
+}
 export default function App(){
  const [nickname,setNickname]=useState(()=>localStorage.getItem("mwg_nickname")||"PLAYER");
  const [editingName,setEditingName]=useState(false),[draftName,setDraftName]=useState("");
@@ -15,27 +34,186 @@ export default function App(){
  const [games,setGames]=useState(fallbackGames),[dbState,setDbState]=useState<"loading"|"connected"|"offline">("loading");
  const [notice,setNotice]=useState(""),[roomCode,setRoomCode]=useState(""),[showJoin,setShowJoin]=useState(false);
  const [isFullscreen,setIsFullscreen]=useState(false),[isImmersive,setIsImmersive]=useState(false);
+ const [session,setSession]=useState<Session|null>(null),[authReady,setAuthReady]=useState(false);
+ const [profile,setProfile]=useState<Profile|null>(null);
+ const [showAuth,setShowAuth]=useState(false),[showAccount,setShowAccount]=useState(false);
+ const [authMode,setAuthMode]=useState<AuthMode>("login");
+ const [authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authNickname,setAuthNickname]=useState("");
+ const [authBusy,setAuthBusy]=useState(false);
  const appShellRef=useRef<HTMLDivElement|null>(null);
- useEffect(()=>{const sync=()=>{setIsFullscreen(Boolean(document.fullscreenElement));if(document.fullscreenElement)setIsImmersive(false);};document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync);},[]);
- useEffect(()=>{let alive=true;if(!isSupabaseConfigured){setDbState("offline");return()=>{alive=false};}loadPublishedGames().then(rows=>{if(!alive)return;if(rows.length)setGames(rows.map((g:Game):GameCard=>{const wolf=g.slug==="werewolf",cs=g.slug==="cs-files";return{id:g.slug,title:g.title,subtitle:g.tagline||(wolf?"ใครคือหมาป่าตัวจริง?":cs?"แฟ้มคดีปริศนา":"เกมใหม่"),description:g.description||(wolf?"เกมจับโกหกและอ่านใจเพื่อน":cs?"สืบสวนและไขคดี":"เตรียมพบกับเกมใหม่"),players:g.max_players===g.min_players?g.max_players+" PLAYERS":g.min_players+"–"+g.max_players+" PLAYERS",status:g.status==="published"?"live":"soon",category:wolf?"ปาร์ตี้":cs?"สืบสวน":g.category,art:wolf?"wolf-art":cs?"case-art":"soon-art",tag:g.status==="published"?"AVAILABLE":"COMING SOON",icon:wolf?"wolf":cs?"case":"game"};}));setDbState("connected");}).catch(()=>{if(alive)setDbState("offline");});return()=>{alive=false};},[]);
- const filtered=useMemo(()=>games.filter(g=>{const text=(g.title+" "+g.subtitle+" "+g.description).toLowerCase().includes(query.toLowerCase());const cat=activeCategory==="ทั้งหมด"||(activeCategory==="เกมปาร์ตี้"&&g.category==="ปาร์ตี้")||(activeCategory==="สืบสวน"&&g.category==="สืบสวน")||(activeCategory==="เกมใหม่"&&g.status==="soon");return text&&cat;}),[games,query,activeCategory]);
- function saveName(){const clean=draftName.trim().slice(0,18);if(!clean){setNotice("กรุณากรอกชื่อเล่นก่อน");return;}setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setNotice("บันทึกชื่อผู้เล่นแล้ว");}
+ const userId=session?.user.id??null;
+
+ useEffect(()=>{
+  const sync=()=>{setIsFullscreen(Boolean(document.fullscreenElement));if(document.fullscreenElement)setIsImmersive(false);};
+  document.addEventListener("fullscreenchange",sync);
+  return()=>document.removeEventListener("fullscreenchange",sync);
+ },[]);
+ useEffect(()=>{
+  let alive=true;
+  if(!supabase){setAuthReady(true);return()=>{alive=false;};}
+  void supabase.auth.getSession().then(({data,error})=>{
+   if(!alive)return;
+   setSession(data.session);
+   setAuthReady(true);
+   if(error)setNotice("ตรวจสอบสถานะสมาชิกไม่สำเร็จ");
+  });
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,nextSession)=>{
+   setSession(nextSession);
+   if(event==="PASSWORD_RECOVERY"){setAuthMode("new-password");setShowAuth(true);}
+  });
+  return()=>{alive=false;subscription.unsubscribe();};
+ },[]);
+ useEffect(()=>{
+  let alive=true;
+  if(!supabase||!userId){setProfile(null);return()=>{alive=false;};}
+  void (async()=>{
+   const {data,error}=await supabase.from("profiles").select("nickname,avatar_url").eq("id",userId).maybeSingle();
+   if(!alive)return;
+   if(error){setNotice("เข้าสู่ระบบแล้ว แต่โหลดโปรไฟล์ไม่สำเร็จ");return;}
+   if(data){
+    const nextProfile=data as Profile;
+    setProfile(nextProfile);setNickname(nextProfile.nickname);
+    localStorage.setItem("mwg_nickname",nextProfile.nickname);
+   }else{
+    const saved=String(session?.user.user_metadata?.nickname||"PLAYER").slice(0,18);
+    setNickname(saved);
+   }
+  })();
+  return()=>{alive=false;};
+ },[userId]);
+ useEffect(()=>{
+  let alive=true;
+  if(!isSupabaseConfigured){setDbState("offline");return()=>{alive=false;};}
+  loadPublishedGames().then(rows=>{
+   if(!alive)return;
+   if(rows.length)setGames(rows.map((g:Game):GameCard=>{
+    const wolf=g.slug==="werewolf",cs=g.slug==="cs-files";
+    return{id:g.slug,title:g.title,subtitle:g.tagline||(wolf?"ใครคือหมาป่าตัวจริง?":cs?"แฟ้มคดีปริศนา":"เกมใหม่"),description:g.description||(wolf?"เกมจับโกหกและอ่านใจเพื่อน":cs?"สืบสวนและไขคดี":"เตรียมพบกับเกมใหม่"),players:g.max_players===g.min_players?g.max_players+" PLAYERS":g.min_players+"–"+g.max_players+" PLAYERS",status:g.status==="published"?"live":"soon",category:wolf?"ปาร์ตี้":cs?"สืบสวน":g.category,art:wolf?"wolf-art":cs?"case-art":"soon-art",tag:g.status==="published"?"AVAILABLE":"COMING SOON",icon:wolf?"wolf":cs?"case":"game"};
+   }));
+   setDbState("connected");
+  }).catch(()=>{if(alive)setDbState("offline");});
+  return()=>{alive=false;};
+ },[]);
+
+ const filtered=useMemo(()=>games.filter(g=>{
+  const text=(g.title+" "+g.subtitle+" "+g.description).toLowerCase().includes(query.toLowerCase());
+  const cat=activeCategory==="ทั้งหมด"||(activeCategory==="เกมปาร์ตี้"&&g.category==="ปาร์ตี้")||(activeCategory==="สืบสวน"&&g.category==="สืบสวน")||(activeCategory==="เกมใหม่"&&g.status==="soon");
+  return text&&cat;
+ }),[games,query,activeCategory]);
+
+ async function saveName(){
+  const clean=draftName.trim().slice(0,18);
+  if(!clean){setNotice("กรุณากรอกชื่อเล่น 1–18 ตัวอักษร");return;}
+  if(userId&&supabase){
+   const {error}=await supabase.from("profiles").update({nickname:clean,updated_at:new Date().toISOString()}).eq("id",userId);
+   if(error){setNotice("บันทึกชื่อสมาชิกไม่สำเร็จ: "+error.message);return;}
+   setProfile(prev=>({...prev,nickname:clean,avatar_url:prev?.avatar_url??null}));
+  }
+  setNickname(clean);localStorage.setItem("mwg_nickname",clean);setEditingName(false);setShowAccount(false);setNotice("บันทึกชื่อผู้เล่นแล้ว");
+ }
  function openGame(g:GameCard){setNotice(g.status==="soon"?"เกมนี้กำลังเตรียมเปิดให้เล่น":"เลือกเกม "+g.title+" แล้ว — ระบบสร้างห้องและเล่นเกมจะเชื่อมต่อในขั้นถัดไป");}
  function joinRoom(){if(roomCode.trim().length!==6){setNotice("รหัสห้องต้องมี 6 ตัวอักษร");return;}setNotice("รับรหัสห้อง "+roomCode.toUpperCase()+" แล้ว — ระบบเข้าห้องกำลังพัฒนา");setShowJoin(false);}
- async function toggleFullscreen(){if(isImmersive){setIsImmersive(false);return;}if(document.fullscreenElement){try{await document.exitFullscreen();}catch{setIsFullscreen(false);}return;}const root=appShellRef.current as (HTMLDivElement & {requestFullscreen?:()=>Promise<void>})|null;if(root?.requestFullscreen){try{await root.requestFullscreen();setIsImmersive(false);}catch{setIsImmersive(true);setNotice("เบราว์เซอร์ไม่อนุญาตเต็มจอ ใช้โหมดเต็มพื้นที่หน้าเว็บแทน");}}else{setIsImmersive(true);setNotice("เบราว์เซอร์นี้ไม่รองรับ Fullscreen API ใช้โหมดเต็มพื้นที่หน้าเว็บแทน");}}
- return <div ref={appShellRef} className={isImmersive?"app-shell immersive":"app-shell"}><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
- <header className="topbar"><a className="brand" href="#home"><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
- <nav className={mobileMenu?"nav-links open":"nav-links"}><a className="active" href="#home" onClick={()=>setMobileMenu(false)}>หน้าหลัก</a><a href="#games" onClick={()=>setMobileMenu(false)}>เกมทั้งหมด</a><a href="#recent" onClick={()=>setMobileMenu(false)}>เล่นล่าสุด</a><a href="#about" onClick={()=>setMobileMenu(false)}>เกี่ยวกับเรา</a></nav>
- <div className="top-actions"><button className="fullscreen-toggle" type="button" onClick={toggleFullscreen} aria-label={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"} aria-pressed={isFullscreen||isImmersive} title={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"}>{isFullscreen||isImmersive?<Minimize2 size={17}/>:<Maximize2 size={17}/>}<span>{isFullscreen||isImmersive?"ออกเต็มจอ":"เต็มจอ"}</span></button><button className="join-top" onClick={()=>setShowJoin(true)}>เข้าร่วมห้อง <ArrowUpRight size={15}/></button><button className="mobile-toggle" aria-label="เปิดเมนู" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button></div></header>
- <main id="home"><section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="pulse-dot"/> YOUR WORLD. YOUR GAME. YOUR RULES.</div><h1>เข้าสู่โลกของ<br/><span>เกมที่เล่นด้วยกัน</span></h1><p className="hero-desc">รวมเกมสนุก ๆ ที่จะทำให้ทุกคืนกับเพื่อนของคุณ<br className="desktop-break"/> กลายเป็นเรื่องราวที่ไม่มีวันลืม</p><div className="hero-buttons"><a className="primary-btn" href="#games">เลือกเกมเลย <ChevronRight size={18}/></a><button className="secondary-btn" onClick={()=>setShowJoin(true)}>มีรหัสห้องอยู่แล้ว</button></div><div className="hero-stats"><div><b>02</b><span>GAMES AVAILABLE</span></div><i/><div><b>∞</b><span>FUN MOMENTS</span></div><i/><div><b>FREE</b><span>ALWAYS</span></div></div></div>
- <div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-emblem"><div className="emblem-inner"><Gamepad2 size={86} strokeWidth={1.1}/><span>MGW</span></div></div><div className="floating-chip chip-one"><span className="chip-icon purple"><Users size={15}/></span><span><b>PLAY TOGETHER</b><small>Connect with friends</small></span></div><div className="floating-chip chip-two"><span className="chip-icon gold"><Sparkles size={15}/></span><span><b>ENDLESS FUN</b><small>New games await</small></span></div><div className="visual-caption">EST. FOR THE PLAYERS</div></div></section>
- <section className="welcome-strip"><div className="welcome-left"><div className="avatar"><Gamepad2 size={19}/></div><div><span className="micro-label">WELCOME BACK, PLAYER</span><b>{nickname}</b></div></div><div className="welcome-right">{editingName?<div className="name-edit"><input value={draftName} maxLength={18} placeholder="ชื่อเล่น 1–18 ตัวอักษร" onChange={e=>setDraftName(e.target.value)}/><button onClick={saveName}>บันทึก</button></div>:<button className="text-action" onClick={()=>{setDraftName(nickname==="PLAYER"?"":nickname);setEditingName(true)}}>เปลี่ยนชื่อผู้เล่น <ChevronRight size={14}/></button>}<span className="divider-v"/><span className="connection"><i className={dbState==="connected"?"online":dbState==="offline"?"offline":"waiting"}/>{dbState==="connected"?"CONNECTED":dbState==="offline"?"LOCAL PREVIEW":"CONNECTING"}</span></div></section>
- <section id="games" className="games-section"><div className="section-heading"><div><div className="eyebrow"><span className="tiny-line"/> THE PLAYGROUND</div><h2>เลือกเกมของคุณ<span>.</span></h2><p>หนึ่งโลก หลายเกม ความสนุกไม่มีขีดจำกัด</p></div><div className="game-count"><b>{String(games.filter(g=>g.status==="live").length).padStart(2,"0")}</b><span>AVAILABLE<br/>GAMES</span></div></div>
- <div className="game-tools"><div className="category-tabs">{["ทั้งหมด","เกมปาร์ตี้","สืบสวน","เกมใหม่"].map(c=><button key={c} className={activeCategory===c?"selected":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาเกม..."/></label></div>
- <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"เข้าสู่เกม":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
- {filtered.length===0&&<div className="empty-state">ไม่พบเกมที่ค้นหา ลองใช้คำค้นอื่นดูนะ</div>}</section>
- <section id="recent" className="lower-panel"><div className="lower-icon"><Clock3 size={21}/></div><div><span className="micro-label">YOUR GAME HISTORY</span><h3>ทุกการเล่น คือความทรงจำ</h3><p>ประวัติการเล่นจะแสดงที่นี่เมื่อเริ่มเล่นเกม</p></div><span className="history-empty">NO ACTIVITY YET</span></section>
- <footer id="about"><div className="footer-brand"><span className="brand-mark"><Gamepad2 size={19}/></span><b>MY GAME WORLD</b></div><span>MADE FOR FRIENDS. BUILT FOR FUN.</span><span>© 2026 MY GAME WORLD</span></footer></main>
- {notice&&<div className="toast" role="status">{notice}<button aria-label="ปิด" onClick={()=>setNotice("")}><X size={15}/></button></div>}
- {showJoin&&<div className="modal-backdrop" onClick={()=>setShowJoin(false)}><div className="join-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowJoin(false)}><X/></button><div className="modal-icon"><Users size={26}/></div><div className="eyebrow">JOIN YOUR FRIENDS</div><h2>เข้าร่วมห้องเกม</h2><p>กรอกรหัสห้อง 6 ตัวอักษรที่เพื่อนของคุณส่งมา</p><input className="room-input" value={roomCode} maxLength={6} placeholder="เช่น A1B2C3" onChange={e=>setRoomCode(e.target.value.toUpperCase())}/><button className="primary-btn modal-submit" onClick={joinRoom}>เข้าร่วมห้อง <ChevronRight size={17}/></button></div></div>}</div>;
+ async function toggleFullscreen(){
+  if(isImmersive){setIsImmersive(false);return;}
+  if(document.fullscreenElement){try{await document.exitFullscreen();}catch{setIsFullscreen(false);}return;}
+  const root=appShellRef.current as (HTMLDivElement & {requestFullscreen?:()=>Promise<void>})|null;
+  if(root?.requestFullscreen){try{await root.requestFullscreen();setIsImmersive(false);}catch{setIsImmersive(true);setNotice("เบราว์เซอร์ไม่อนุญาตเต็มจอ ใช้โหมดเต็มพื้นที่หน้าเว็บแทน");}}
+  else{setIsImmersive(true);setNotice("เบราว์เซอร์นี้ไม่รองรับ Fullscreen API ใช้โหมดเต็มพื้นที่หน้าเว็บแทน");}
+ }
+ async function submitAuth(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(!supabase){setNotice("ยังไม่ได้ตั้งค่าการเชื่อมต่อระบบสมาชิก");return;}
+  const email=authEmail.trim().toLowerCase();
+  if(!email){setNotice("กรุณากรอกอีเมล");return;}
+  setAuthBusy(true);
+  try{
+   if(authMode==="signup"){
+    const clean=authNickname.trim();
+    if(clean.length<1||clean.length>18){setNotice("ชื่อผู้เล่นต้องมี 1–18 ตัวอักษร");return;}
+    if(authPassword.length<8){setNotice("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");return;}
+    const {data,error}=await supabase.auth.signUp({email,password:authPassword,options:{data:{nickname:clean}}});
+    if(error)throw error;
+    setAuthPassword("");
+    if(data.session){setShowAuth(false);setNotice("สมัครสมาชิกสำเร็จ ยินดีต้อนรับสู่ MY GAME WORLD");}
+    else{setAuthMode("login");setNotice("สมัครบัญชีแล้ว กรุณาตรวจอีเมลเพื่อยืนยันบัญชีก่อนเข้าสู่ระบบ");}
+   }else if(authMode==="login"){
+    const {error}=await supabase.auth.signInWithPassword({email,password:authPassword});
+    if(error)throw error;
+    setShowAuth(false);setAuthPassword("");setNotice("เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา");
+   }else if(authMode==="recover"){
+    const {error}=await supabase.auth.resetPasswordForEmail(email);
+    if(error)throw error;
+    setAuthMode("login");setNotice("ส่งลิงก์ตั้งรหัสผ่านใหม่ไปยังอีเมลแล้ว");
+   }else{
+    if(authPassword.length<8){setNotice("รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร");return;}
+    const {error}=await supabase.auth.updateUser({password:authPassword});
+    if(error)throw error;
+    setAuthPassword("");setShowAuth(false);setNotice("เปลี่ยนรหัสผ่านสำเร็จแล้ว");
+   }
+  }catch(error){
+   setNotice(authErrorMessage(error instanceof Error?error.message:"เกิดข้อผิดพลาด กรุณาลองใหม่"));
+  }finally{setAuthBusy(false);}
+ }
+ async function signOut(){
+  if(!supabase)return;
+  const {error}=await supabase.auth.signOut();
+  setShowAccount(false);
+  if(error)setNotice("ออกจากระบบไม่สำเร็จ: "+error.message);
+  else{setProfile(null);setNotice("ออกจากระบบแล้ว");}
+ }
+ function openAuth(mode:AuthMode){setAuthMode(mode);setAuthPassword("");setShowAuth(true);setShowAccount(false);}
+
+ return <div ref={appShellRef} className={isImmersive?"app-shell immersive":"app-shell"}>
+  <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
+  <header className="topbar">
+   <a className="brand" href="#home"><span className="brand-mark"><Gamepad2 size={22}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
+   <nav className={mobileMenu?"nav-links open":"nav-links"}><a className="active" href="#home" onClick={()=>setMobileMenu(false)}>หน้าหลัก</a><a href="#games" onClick={()=>setMobileMenu(false)}>เกมทั้งหมด</a><a href="#recent" onClick={()=>setMobileMenu(false)}>เล่นล่าสุด</a><a href="#about" onClick={()=>setMobileMenu(false)}>เกี่ยวกับเรา</a></nav>
+   <div className="top-actions">
+    <button className="fullscreen-toggle" type="button" onClick={toggleFullscreen} aria-label={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"} aria-pressed={isFullscreen||isImmersive} title={isFullscreen||isImmersive?"ออกจากเต็มจอ":"เปิดเต็มจอ"}>{isFullscreen||isImmersive?<Minimize2 size={17}/>:<Maximize2 size={17}/>}<span>{isFullscreen||isImmersive?"ออกเต็มจอ":"เต็มจอ"}</span></button>
+    <button className="account-top" type="button" onClick={()=>session?setShowAccount(true):openAuth("login")}><UserRound size={16}/><span>{session?nickname:"สมาชิก"}</span></button>
+    <button className="join-top" onClick={()=>setShowJoin(true)}>เข้าร่วมห้อง <ArrowUpRight size={15}/></button>
+    <button className="mobile-toggle" aria-label="เปิดเมนู" onClick={()=>setMobileMenu(!mobileMenu)}>{mobileMenu?<X/>:<Menu/>}</button>
+   </div>
+  </header>
+  <main id="home">
+   <section className="hero"><div className="hero-copy"><div className="eyebrow"><span className="pulse-dot"/> YOUR WORLD. YOUR GAME. YOUR RULES.</div><h1>เข้าสู่โลกของ<br/><span>เกมที่เล่นด้วยกัน</span></h1><p className="hero-desc">รวมเกมสนุก ๆ ที่จะทำให้ทุกคืนกับเพื่อนของคุณ<br className="desktop-break"/> กลายเป็นเรื่องราวที่ไม่มีวันลืม</p><div className="hero-buttons"><a className="primary-btn" href="#games">เลือกเกมเลย <ChevronRight size={18}/></a><button className="secondary-btn" onClick={()=>setShowJoin(true)}>มีรหัสห้องอยู่แล้ว</button></div><div className="hero-stats"><div><b>02</b><span>GAMES AVAILABLE</span></div><i/><div><b>∞</b><span>FUN MOMENTS</span></div><i/><div><b>FREE</b><span>ALWAYS</span></div></div></div>
+    <div className="hero-visual"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-emblem"><div className="emblem-inner"><Gamepad2 size={86} strokeWidth={1.1}/><span>MGW</span></div></div><div className="floating-chip chip-one"><span className="chip-icon purple"><Users size={15}/></span><span><b>PLAY TOGETHER</b><small>Connect with friends</small></span></div><div className="floating-chip chip-two"><span className="chip-icon gold"><Sparkles size={15}/></span><span><b>ENDLESS FUN</b><small>New games await</small></span></div><div className="visual-caption">EST. FOR THE PLAYERS</div></div>
+   </section>
+   <section className="welcome-strip"><div className="welcome-left"><div className="avatar">{session?<ShieldCheck size={19}/>:<Gamepad2 size={19}/>}</div><div><span className="micro-label">{session?"MEMBER ACCOUNT":"GUEST PLAYER"}</span><b>{nickname}</b></div></div><div className="welcome-right">{editingName?<div className="name-edit"><input value={draftName} maxLength={18} placeholder="ชื่อเล่น 1–18 ตัวอักษร" onChange={e=>setDraftName(e.target.value)}/><button onClick={saveName}>บันทึก</button></div>:<button className="text-action" onClick={()=>{setDraftName(nickname==="PLAYER"?"":nickname);setEditingName(true)}}>เปลี่ยนชื่อผู้เล่น <ChevronRight size={14}/></button>}<span className="divider-v"/><span className="connection"><i className={dbState==="connected"?"online":dbState==="offline"?"offline":"waiting"}/>{dbState==="connected"?"CONNECTED":dbState==="offline"?"LOCAL PREVIEW":"CONNECTING"}</span></div></section>
+   <section id="games" className="games-section"><div className="section-heading"><div><div className="eyebrow"><span className="tiny-line"/> THE PLAYGROUND</div><h2>เลือกเกมของคุณ<span>.</span></h2><p>หนึ่งโลก หลายเกม ความสนุกไม่มีขีดจำกัด</p></div><div className="game-count"><b>{String(games.filter(g=>g.status==="live").length).padStart(2,"0")}</b><span>AVAILABLE<br/>GAMES</span></div></div>
+    <div className="game-tools"><div className="category-tabs">{["ทั้งหมด","เกมปาร์ตี้","สืบสวน","เกมใหม่"].map(c=><button key={c} className={activeCategory===c?"selected":""} onClick={()=>setActiveCategory(c)}>{c}</button>)}</div><label className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาเกม..."/></label></div>
+    <div className="game-grid">{filtered.map(g=><article key={g.id} className={"game-card "+g.art}><div className="card-topline"><span className={g.status==="live"?"status-live":"status-soon"}><i/>{g.status==="live"?"AVAILABLE":"COMING SOON"}</span><span className="card-tag">{g.tag}</span></div><div className="card-art"><div className="game-symbol">{gameIcon(g.icon)}{g.icon==="case"&&<span className="case-stamp">CLASSIFIED</span>}{g.icon==="game"&&<Sparkles className="spark"/>}</div><div className="art-floor"/></div><div className="card-info"><div className="card-kicker">{g.category.toUpperCase()} / {g.players}</div><h3>{g.title}</h3><h4>{g.subtitle}</h4><p>{g.description}</p><button className={g.status==="live"?"play-button":"play-button disabled"} onClick={()=>openGame(g)}>{g.status==="live"?"เข้าสู่เกม":"เร็ว ๆ นี้"} <ChevronRight size={17}/></button></div></article>)}</div>
+    {filtered.length===0&&<div className="empty-state">ไม่พบเกมที่ค้นหา ลองใช้คำค้นอื่นดูนะ</div>}
+   </section>
+   <section id="recent" className="lower-panel"><div className="lower-icon"><Clock3 size={21}/></div><div><span className="micro-label">YOUR GAME HISTORY</span><h3>ทุกการเล่น คือความทรงจำ</h3><p>ประวัติการเล่นจะแสดงที่นี่เมื่อเริ่มเล่นเกม</p></div><span className="history-empty">NO ACTIVITY YET</span></section>
+   <footer id="about"><div className="footer-brand"><span className="brand-mark"><Gamepad2 size={19}/></span><b>MY GAME WORLD</b></div><span>MADE FOR FRIENDS. BUILT FOR FUN.</span><span>© 2026 MY GAME WORLD</span></footer>
+  </main>
+  {notice&&<div className="toast" role="status">{notice}<button aria-label="ปิด" onClick={()=>setNotice("")}><X size={15}/></button></div>}
+  {showJoin&&<div className="modal-backdrop" onClick={()=>setShowJoin(false)}><div className="join-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowJoin(false)}><X/></button><div className="modal-icon"><Users size={26}/></div><div className="eyebrow">JOIN YOUR FRIENDS</div><h2>เข้าร่วมห้องเกม</h2><p>กรอกรหัสห้อง 6 ตัวอักษรที่เพื่อนของคุณส่งมา</p><input className="room-input" value={roomCode} maxLength={6} placeholder="เช่น A1B2C3" onChange={e=>setRoomCode(e.target.value.toUpperCase())}/><button className="primary-btn modal-submit" onClick={joinRoom}>เข้าร่วมห้อง <ChevronRight size={17}/></button></div></div>}
+  {showAuth&&<div className="modal-backdrop" onClick={()=>{if(!authBusy)setShowAuth(false);}}><div className="auth-modal" onClick={e=>e.stopPropagation()}>
+   <button className="modal-close" disabled={authBusy} onClick={()=>setShowAuth(false)}><X/></button>
+   <div className="modal-icon"><UserRound size={26}/></div>
+   <div className="eyebrow">MY GAME WORLD ACCOUNT</div>
+   <h2>{authMode==="signup"?"สมัครสมาชิก":authMode==="recover"?"กู้คืนรหัสผ่าน":authMode==="new-password"?"ตั้งรหัสผ่านใหม่":"เข้าสู่ระบบ"}</h2>
+   <p>{authMode==="signup"?"สร้างบัญชีเพื่อเก็บชื่อผู้เล่นและใช้บัญชีเดิมได้ทุกครั้ง":authMode==="recover"?"กรอกอีเมลเพื่อรับลิงก์ตั้งรหัสผ่านใหม่":authMode==="new-password"?"กำหนดรหัสผ่านใหม่สำหรับบัญชีของคุณ":"เข้าสู่ระบบเพื่อกลับไปใช้บัญชี MY GAME WORLD"}</p>
+   <form className="auth-form" onSubmit={submitAuth}>
+    {(authMode==="login"||authMode==="signup"||authMode==="recover")&&<label className="auth-field"><span><Mail size={14}/> อีเมล</span><input type="email" autoComplete="email" required value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="name@example.com"/></label>}
+    {authMode==="signup"&&<label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input type="text" autoComplete="nickname" required minLength={1} maxLength={18} value={authNickname} onChange={e=>setAuthNickname(e.target.value)} placeholder="ชื่อที่เพื่อนจะเห็นในเกม"/></label>}
+    {(authMode==="login"||authMode==="signup"||authMode==="new-password")&&<label className="auth-field"><span><LockKeyhole size={14}/> {authMode==="new-password"?"รหัสผ่านใหม่":"รหัสผ่าน"}{authMode!=="login"?" (อย่างน้อย 8 ตัวอักษร)":""}</span><input type="password" autoComplete={authMode==="signup"?"new-password":authMode==="new-password"?"new-password":"current-password"} required minLength={authMode==="login"?1:8} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="กรอกรหัสผ่าน"/></label>}
+    <button className="primary-btn auth-submit" type="submit" disabled={authBusy}>{authBusy?"กำลังดำเนินการ...":authMode==="signup"?"สร้างบัญชีสมาชิก":authMode==="recover"?"ส่งลิงก์กู้คืน":authMode==="new-password"?"บันทึกรหัสผ่านใหม่":"เข้าสู่ระบบ"} <ChevronRight size={17}/></button>
+   </form>
+   {authMode==="login"&&<div className="auth-links"><button onClick={()=>setAuthMode("recover")}>ลืมรหัสผ่าน?</button><button onClick={()=>setAuthMode("signup")}>ยังไม่มีบัญชี? สมัครสมาชิก</button></div>}
+   {authMode==="signup"&&<div className="auth-links"><button onClick={()=>setAuthMode("login")}>มีบัญชีอยู่แล้ว? เข้าสู่ระบบ</button></div>}
+   {(authMode==="recover"||authMode==="new-password")&&<div className="auth-links"><button onClick={()=>setAuthMode("login")}>กลับไปเข้าสู่ระบบ</button></div>}
+   <div className="auth-security"><ShieldCheck size={14}/> ข้อมูลบัญชีจัดเก็บอย่างปลอดภัยด้วยระบบ Supabase Auth</div>
+  </div></div>}
+  {showAccount&&session&&<div className="modal-backdrop" onClick={()=>setShowAccount(false)}><div className="account-modal" onClick={e=>e.stopPropagation()}>
+   <button className="modal-close" onClick={()=>setShowAccount(false)}><X/></button>
+   <div className="modal-icon"><ShieldCheck size={26}/></div><div className="eyebrow">MEMBER PROFILE</div><h2>บัญชีสมาชิก</h2><p className="account-email">{session.user.email}</p>
+   <label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input value={draftName||nickname} maxLength={18} onChange={e=>setDraftName(e.target.value)} /></label>
+   <button className="primary-btn auth-submit" onClick={()=>{if(!draftName.trim())setDraftName(nickname);void saveName();}}><ShieldCheck size={16}/> บันทึกโปรไฟล์</button>
+   <button className="signout-btn" onClick={signOut}><LogOut size={16}/> ออกจากระบบ</button>
+  </div></div>}
+  {!authReady&&<div className="auth-loading" aria-hidden="true"/>}
+ </div>;
 }
