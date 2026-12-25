@@ -223,6 +223,55 @@ export default function App(){
  function updateEffects(value:boolean){setEffectsEnabled(value);refreshAudioSettings();}
  function updateReducedMotion(value:boolean){setReducedMotion(value);refreshAudioSettings();}
 
+ const requiresNickname=Boolean(session&&profileLoaded&&(!profile?.nickname||profile.nickname.trim()===""||profile.nickname==="PLAYER"));
+ const authGateShell=<div className={["app-shell","auth-gate-shell",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element&&event.target.closest("button,a"))playUiClick();}}>
+  <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
+  <div className="auth-gate-layout">
+   <section className="auth-gate-showcase">
+    <a className="auth-gate-brand" href="#" aria-label="MY GAME WORLD"><span className="brand-mark"><Gamepad2 size={25}/></span><span className="brand-type"><b>MY GAME</b><strong>WORLD<span>.</span></strong></span></a>
+    <div className="auth-gate-kicker"><span className="pulse-dot"/> YOUR WORLD. YOUR GAME. YOUR RULES.</div>
+    <h1>โลกของเกม<br/><span>เริ่มต้นที่นี่</span></h1>
+    <p>สมัครสมาชิกเพื่อเก็บชื่อผู้เล่น เชื่อมต่อกับเพื่อน และเข้าเล่นเกมใน MY GAME WORLD</p>
+    <div className="auth-gate-feature-art">
+     <img src="/images/portal-nebula.svg" alt="ภาพแฟนตาซี MY GAME WORLD"/>
+     <div className="auth-gate-feature-cards"><div><img src="/images/werewolf-cover.svg" alt="WEREWOLF"/><b>WEREWOLF</b></div><div><img src="/images/cs-files-cover.svg" alt="C.S. FILES"/><b>C.S. FILES</b></div></div>
+    </div>
+    <div className="auth-gate-benefits"><span><ShieldCheck size={15}/> โปรไฟล์สมาชิกของคุณ</span><span><Users size={15}/> เล่นกับเพื่อนได้ทุกอุปกรณ์</span><span><Sparkles size={15}/> เก็บประวัติการเล่นในอนาคต</span></div>
+   </section>
+   <section className="auth-gate-card">
+    <div className="auth-gate-card-top"><span className="auth-gate-badge"><UserRound size={16}/></span><span className="micro-label">MEMBER ACCESS</span><span className="auth-gate-secure"><ShieldCheck size={13}/> SECURE</span></div>
+    <h2>{authMode==="signup"?"สร้างบัญชีสมาชิก":authMode==="recover"?"กู้คืนรหัสผ่าน":"เข้าสู่ระบบ"}</h2>
+    <p className="auth-gate-subtitle">{authMode==="signup"?"สมัครสมาชิกก่อน เพื่อปลดล็อกหน้าเกมและชุมชน":authMode==="recover"?"กรอกอีเมลเพื่อรับลิงก์ตั้งรหัสผ่านใหม่":"กลับเข้าสู่ MY GAME WORLD ด้วยบัญชีของคุณ"}</p>
+    {authMode!=="recover"&&<button className="google-auth-button" type="button" disabled={authBusy||!supabase} onClick={()=>void signInWithGoogle()}>
+     <span className="google-auth-mark">G</span><span>ดำเนินการต่อด้วย Google</span><ArrowUpRight size={16}/>
+    </button>}
+    {authMode!=="recover"&&<div className="auth-gate-divider"><span/>หรือใช้ {authMode==="signup"?"อีเมลสมัครสมาชิก":"อีเมล"}<span/></div>}
+    <form className="auth-gate-form" onSubmit={submitAuth}>
+     {(authMode==="signup"||authMode==="login"||authMode==="recover")&&<label className="auth-field"><span><Mail size={14}/> อีเมล</span><input type="email" autoComplete="email" required value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="name@example.com"/></label>}
+     {authMode==="signup"&&<label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input type="text" autoComplete="nickname" required minLength={1} maxLength={18} value={authNickname} onChange={e=>setAuthNickname(e.target.value)} placeholder="ชื่อที่เพื่อนจะเห็นในเกม"/></label>}
+     {authMode==="login"||authMode==="signup"?<label className="auth-field"><span><LockKeyhole size={14}/> รหัสผ่าน {authMode==="signup"?"(อย่างน้อย 8 ตัวอักษร)":""}</span><input type="password" autoComplete={authMode==="signup"?"new-password":"current-password"} required minLength={authMode==="signup"?8:1} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="กรอกรหัสผ่าน"/></label>:null}
+     <button className="primary-btn auth-gate-submit" type="submit" disabled={authBusy||!supabase}>{authBusy?"กำลังดำเนินการ...":authMode==="signup"?"สมัครสมาชิกและเข้าใช้งาน":authMode==="recover"?"ส่งลิงก์กู้คืน":"เข้าสู่ระบบ"} <ChevronRight size={17}/></button>
+    </form>
+    {authMode==="login"&&<div className="auth-gate-links"><button type="button" onClick={()=>setAuthMode("recover")}>ลืมรหัสผ่าน?</button><button type="button" onClick={()=>{setAuthMode("signup");setAuthPassword("");}}>ยังไม่มีบัญชี? สมัครสมาชิก</button></div>}
+    {authMode==="signup"&&<div className="auth-gate-links centered"><span>มีบัญชีอยู่แล้ว?</span><button type="button" onClick={()=>{setAuthMode("login");setAuthPassword("");}}>เข้าสู่ระบบ</button></div>}
+    {authMode==="recover"&&<div className="auth-gate-links centered"><button type="button" onClick={()=>setAuthMode("login")}>กลับไปเข้าสู่ระบบ</button></div>}
+    {!supabase&&<div className="auth-gate-alert">ระบบสมาชิกยังเชื่อมต่อไม่ได้ กรุณาตรวจสอบการตั้งค่า Supabase</div>}
+    {notice&&<div className="auth-gate-alert" role="status">{notice}<button type="button" onClick={()=>setNotice("")} aria-label="ปิดข้อความ"><X size={14}/></button></div>}
+    <div className="auth-gate-footer"><ShieldCheck size={14}/> การสมัครสมาชิกปลอดภัยด้วย Supabase Auth</div>
+   </section>
+  </div>
+ </div>;
+ const loadingGate=<div className="auth-gate-shell"><div className="auth-gate-loading"><span className="brand-mark"><Gamepad2 size={28}/></span><b>MY GAME WORLD</b><div className="auth-gate-loader"/><span>กำลังตรวจสอบบัญชีสมาชิก...</span></div></div>;
+ if(!authReady)return loadingGate;
+ if(!session)return authGateShell;
+ if(!profileLoaded)return loadingGate;
+ if(requiresNickname)return <div className="auth-gate-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><form className="nickname-gate-card" onSubmit={saveFirstNickname}>
+  <div className="modal-icon"><UserRound size={28}/></div><div className="eyebrow">ONE LAST STEP</div><h1>ตั้งชื่อผู้เล่นของคุณ</h1><p>ชื่อนี้จะแสดงให้เพื่อนเห็นในห้องเกม สามารถเปลี่ยนภายหลังได้</p>
+  <label className="auth-field"><span><UserRound size={14}/> ชื่อผู้เล่น (1–18 ตัวอักษร)</span><input autoFocus required minLength={1} maxLength={18} value={draftName} onChange={e=>setDraftName(e.target.value)} placeholder="ตั้งชื่อที่ใช้ในเกม"/></label>
+  <button className="primary-btn auth-gate-submit" type="submit" disabled={authBusy}>{authBusy?"กำลังบันทึก...":"บันทึกชื่อและเข้าสู่เว็บไซต์"} <ChevronRight size={17}/></button>
+  {notice&&<div className="auth-gate-alert" role="status">{notice}</div>}
+  <button className="nickname-signout" type="button" onClick={signOut}>ใช้บัญชีอื่น / ออกจากระบบ</button>
+ </form></div>;
  return <div ref={appShellRef} className={["app-shell",isImmersive?"immersive":"",audioSettings.reducedMotion?"reduce-motion":""].filter(Boolean).join(" ")} onPointerDownCapture={(event)=>{unlockAudio();if(event.target instanceof Element && event.target.closest("button,a"))playUiClick();}}>
   <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
   <header className="topbar">
