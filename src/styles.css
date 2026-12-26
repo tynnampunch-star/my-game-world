@@ -1038,7 +1038,7 @@ button,a,input{touch-action:manipulation}
 .room-scene-phase-dot{display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:#c08bff;box-shadow:0 0 10px #c08bff}
 .room-scene-seats{position:absolute;z-index:3;inset:0}
 .room-scene-seat{position:absolute;display:flex;flex-direction:column;align-items:center;width:8.6%;min-width:53px;max-width:100px;transform:translateX(-50%);text-align:center}
-.room-scene-character{width:clamp(54px,7.5vw,104px);height:clamp(72px,10vw,138px);background-image:url('/images/werewolf-villager-sprites.svg');background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 6px 5px #09040eaa);transition:transform .2s ease,filter .2s ease}
+.room-scene-character{width:clamp(54px,7.5vw,104px);height:clamp(72px,10vw,138px);background-image:url('/images/werewolf-villager-sprites.webp');background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 6px 5px #09040eaa);transition:transform .2s ease,filter .2s ease}
 .room-scene-seat.occupied:hover .room-scene-character{transform:translateY(-5px) scale(1.04);filter:drop-shadow(0 0 13px #bd8fffaa)}
 .room-scene-player-tag{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:-3px;padding:5px 4px 6px;border:1px solid #cda8ff88;border-radius:8px;background:linear-gradient(180deg,#1c1129f2,#100a17f5);color:#fff;box-shadow:0 4px 13px #0008;backdrop-filter:blur(7px)}
 .room-scene-player-tag b{display:block;max-width:100%;overflow:hidden;color:#fff;font-size:clamp(9px,.83vw,12px);font-weight:900;text-overflow:ellipsis;white-space:nowrap}
