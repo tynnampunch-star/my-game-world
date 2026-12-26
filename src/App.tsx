@@ -697,27 +697,61 @@ export default function App(){
   </header>
   {!activeRoomData?<main className="room-loading"><div className="auth-gate-loader"/><b>กำลังโหลดห้องเกม...</b><button onClick={()=>void refreshRoom(activeRoomId,true)}>ลองโหลดอีกครั้ง</button></main>:
    <main className="room-lobby-main">
-    <section className="room-lobby-hero">
-     <img src="/images/werewolf-village-night.svg" alt="" aria-hidden="true"/>
-     <div className="room-lobby-hero-scrim"/>
-     <div className="room-lobby-title">
-      <span className="eyebrow">MULTIPLAYER LOBBY / {activeRoomData.game.slug.toUpperCase()}</span>
+    <section className="room-lobby-heading">
+     <div className="room-lobby-heading-copy">
+      <span className="room-lobby-eyebrow"><Ghost size={14}/> WEREWOLF · PRIVATE ROOM</span>
       <h1>{activeRoomData.game.title}</h1>
-      <p>{activeRoomData.status==="waiting"?"ห้องรอผู้เล่น · ชวนเพื่อนด้วยรหัสห้องด้านบน":"ห้องนี้เริ่มเกมแล้ว"}</p>
+      <p>หมู่บ้านต้องสาป · รวมตัวเพื่อน ๆ ก่อนเริ่มเกม</p>
      </div>
-     <div className="room-capacity"><Users size={16}/><b>{roomPlayerCount}</b><span>/ {activeRoomData.max_players} PLAYERS</span></div>
+     <div className="room-lobby-heading-stats">
+      <div className="room-lobby-stat"><span>ผู้เล่นในห้อง</span><b>{roomPlayerCount}<small> / {activeRoomData.max_players}</small></b></div>
+      <div className="room-lobby-stat"><span>กดพร้อมแล้ว</span><b>{roomReadyCount}<small> คน</small></b></div>
+      <div className="room-lobby-stat room-lobby-stat-state"><i/> {activeRoomData.status==="waiting"?"กำลังรอผู้เล่น":"เกมกำลังดำเนินการ"}</div>
+     </div>
     </section>
     <div className="room-lobby-columns">
-     <section className="room-players-panel">
-      <div className="room-panel-heading"><div><span className="micro-label">PLAYERS IN ROOM</span><h2>สมาชิกในห้อง</h2></div><span className="room-player-count">{roomPlayerCount} / {activeRoomData.max_players}</span></div>
-      <div className="room-machine-owner-card"><span className="machine-owner-emblem">✦</span><div><b>เครื่องกลาง</b><small>SYSTEM HOST · ไม่ใช่ผู้เล่น · ไม่กินที่นั่ง</small></div><span className="machine-owner-live"><i/> จัดการอัตโนมัติ</span></div>
-      <div className="room-player-grid">
-       {activeRoomData.players.map((member,index)=><article className={"room-player-card "+(member.is_ready?"is-ready":"")} key={member.id}>
-        <div className="room-player-avatar">{(member.player?.nickname||"?").slice(0,1).toUpperCase()}</div>
-        <div className="room-player-meta"><b>{member.player?.nickname||"ผู้เล่น"}</b><span>PLAYER {String(member.seat_no??index+1).padStart(2,"0")}</span></div>
-        <div className="room-player-badges">{member.player?.is_bot&&<span className="bot-pill">BOT</span>}<span className={member.is_ready?"ready-pill":"waiting-pill"}>{member.is_ready?"พร้อมแล้ว":"รอพร้อม"}</span></div>
-       </article>)}
-       {Array.from({length:Math.max(0,activeRoomData.max_players-roomPlayerCount)}).map((_,index)=><article className="room-player-card room-empty-slot" key={"empty-"+index}><div className="room-player-avatar"><Users size={17}/></div><div className="room-player-meta"><b>รอผู้เล่นเข้าร่วม</b><span>OPEN SEAT</span></div><span className="empty-seat-dot"/></article>)}
+     <section className="room-immersive-panel">
+      <div className="room-scene-frame">
+       <img className="room-scene-art" src="/images/werewolf-lobby-room.webp" alt="ห้องประชุมมนุษย์หมาป่า โต๊ะกลมสีม่วงทอง"/>
+       <div className="room-scene-vignette"/>
+       <div className="room-scene-topline">
+        <div className="room-scene-brand"><span className="room-scene-moon">☾</span><span><b>THE WOLF COUNCIL</b><small>หมู่บ้านต้องสาป</small></span></div>
+        <div className="room-scene-seat-total"><Users size={14}/>{roomPlayerCount} / {activeRoomData.max_players} ที่นั่ง</div>
+       </div>
+       <div className="room-scene-phase"><span className="room-scene-phase-dot"/> LOBBY · รอเริ่มเกม</div>
+       <div className="room-scene-seats">
+        {Array.from({length:activeRoomData.max_players},(_,seatIndex)=>{
+         const seatNo=seatIndex+1;
+         const member=activeRoomData.players.find((item)=>item.seat_no===seatNo);
+         const ratio=activeRoomData.max_players<=1?0.5:seatIndex/(activeRoomData.max_players-1);
+         const left=5.8+ratio*88.4;
+         const spriteX=(seatIndex%4)*100/3;
+         const spriteY=Math.floor(seatIndex/4)*50;
+         return <div className={"room-scene-seat "+(member?"occupied":"vacant")+(member?.is_ready?" is-ready":"")} key={"seat-"+seatNo} style={{left:left+"%",top:"48%"}}>
+          {member?<>
+           <div className="room-scene-character" style={{backgroundPosition:spriteX+"% "+spriteY+"%"}}/>
+           <div className="room-scene-player-tag">
+            <span className="room-scene-seat-number">{String(seatNo).padStart(2,"0")}</span>
+            <b title={member.player?.nickname||"ผู้เล่น"}>{member.player?.nickname||"ผู้เล่น"}</b>
+            <small>{member.player?.is_bot?"BOT":member.is_ready?"● พร้อมแล้ว":"◌ กำลังรอ"}</small>
+           </div>
+          </>:<div className="room-scene-empty-tag">
+           <span className="room-scene-empty-mark">+</span>
+           <b>ที่นั่งว่าง</b><small>SEAT {String(seatNo).padStart(2,"0")}</small>
+          </div>}
+         </div>;
+        })}
+       </div>
+       <div className="room-scene-center-seal"><span>✦</span><b>THE WOLF COUNCIL</b><small>ทุกคนมีความลับ · ทุกคนมีสิทธิ์รอด</small></div>
+       <div className="room-scene-bottomline">
+        <span><i/> เครื่องกลางออนไลน์</span>
+        <span>รอผู้เล่นให้ครบขั้นต่ำ {activeRoomData.game.min_players} คน</span>
+       </div>
+      </div>
+      <div className="room-scene-info-row">
+       <div className="room-machine-owner-card"><span className="machine-owner-emblem">✦</span><div><b>เครื่องกลาง</b><small>SYSTEM HOST · ไม่ใช่ผู้เล่น · ไม่กินที่นั่ง</small></div><span className="machine-owner-live"><i/> ONLINE</span></div>
+       <div className="room-scene-info-chip"><span>ที่นั่งทั้งหมด</span><b>{activeRoomData.max_players}</b></div>
+       <div className="room-scene-info-chip"><span>ผู้เล่นพร้อม</span><b>{roomReadyCount} / {roomPlayerCount}</b></div>
       </div>
      </section>
      <aside className="room-control-panel">
