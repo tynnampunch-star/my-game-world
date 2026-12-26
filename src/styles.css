@@ -1072,3 +1072,22 @@ button,a,input{touch-action:manipulation}
 @media(max-width:1080px){.room-lobby-columns{grid-template-columns:minmax(0,1fr) 290px}.room-scene-frame{min-height:380px}.room-scene-character{width:clamp(48px,7vw,82px);height:clamp(64px,9vw,110px)}}
 @media(max-width:820px){.room-lobby-main{width:calc(100% - 22px);padding-top:16px}.room-lobby-heading{align-items:flex-start;flex-direction:column}.room-lobby-heading-stats{width:100%;flex-wrap:wrap}.room-lobby-stat{flex:1;min-width:90px}.room-lobby-columns{grid-template-columns:1fr}.room-scene-frame{min-height:360px}.room-control-panel{width:100%}}
 @media(max-width:560px){.room-immersive-panel{padding:6px;border-radius:13px}.room-scene-frame{min-height:430px;aspect-ratio:auto}.room-scene-art{object-position:center center}.room-scene-topline{left:10px;right:10px;top:10px}.room-scene-brand b{font-size:10px}.room-scene-brand small{font-size:9px}.room-scene-moon{width:30px;height:30px;font-size:19px}.room-scene-phase{top:56px;font-size:8px}.room-scene-seat{width:14%;min-width:0;max-width:none}.room-scene-seats{inset:10% 2% 6%}.room-scene-character{width:clamp(42px,13vw,64px);height:clamp(56px,17vw,86px)}.room-scene-player-tag{padding:4px 2px}.room-scene-player-tag b{font-size:9px}.room-scene-player-tag small{font-size:8px}.room-scene-empty-tag{margin-top:17px;padding:5px 2px}.room-scene-empty-tag b{font-size:8px}.room-scene-empty-tag small{font-size:7px}.room-scene-center-seal{top:68%}.room-scene-bottomline{left:9px;right:9px;bottom:8px;font-size:8px}.room-scene-info-row{flex-wrap:wrap}.room-scene-info-row .room-machine-owner-card{flex-basis:100%}.room-scene-info-chip{flex:1}.room-lobby-stat-state{font-size:9px}}
+
+
+/* FIX: central machine images must use committed public assets */
+.werewolf-master-stage{background:#100d1c!important}
+.werewolf-master-background{
+ z-index:0!important;
+ background-image:url("/images/werewolf-lobby-room.webp")!important;
+ background-size:100% 100%!important;
+ background-position:center center!important;
+ background-repeat:no-repeat!important;
+}
+.werewolf-master-light-overlay{z-index:1!important}
+.werewolf-master-stage.night .werewolf-master-background{filter:saturate(.88) brightness(.68)!important}
+.werewolf-master-stage.day .werewolf-master-background{filter:saturate(1.02) brightness(1.06)!important}
+.werewolf-master-stage.voting .werewolf-master-background{filter:saturate(.72) hue-rotate(315deg) brightness(.65)!important}
+.werewolf-master-stage.ended .werewolf-master-background{filter:saturate(.7) sepia(.12) brightness(.58)!important}
+.werewolf-stage-avatar{
+ background-image:url("/images/werewolf-villager-sprites.webp")!important;
+}
