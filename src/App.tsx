@@ -712,7 +712,7 @@ export default function App(){
     <div className="room-lobby-columns">
      <section className="room-immersive-panel">
       <div className="room-scene-frame">
-       <img className="room-scene-art" src="/images/werewolf-lobby-room.svg" alt="ห้องประชุมมนุษย์หมาป่า โต๊ะกลมสีม่วงทอง"/>
+       <img className="room-scene-art" src="/images/werewolf-lobby-room.webp" alt="ห้องประชุมมนุษย์หมาป่า โต๊ะกลมสีม่วงทอง"/>
        <div className="room-scene-vignette"/>
        <div className="room-scene-topline">
         <div className="room-scene-brand"><span className="room-scene-moon">☾</span><span><b>THE WOLF COUNCIL</b><small>หมู่บ้านต้องสาป</small></span></div>
