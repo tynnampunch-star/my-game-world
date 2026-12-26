@@ -1007,3 +1007,68 @@ button,a,input{touch-action:manipulation}
  .werewolf-master-live-label{font-size:5px;padding:2px 4px}
 }
 @media(prefers-reduced-motion:reduce){.werewolf-stage-character,.werewolf-stage-avatar{animation:none!important}}
+
+
+/* WEREWOLF LOBBY ART ROOM — visual-only overrides; room/game logic remains unchanged */
+.room-lobby-main{width:min(1500px,calc(100% - 38px));padding:24px 0 54px}
+.room-lobby-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 22px;padding:4px 2px}
+.room-lobby-heading-copy{min-width:0}
+.room-lobby-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#c5a2ff;font-size:10px;font-weight:900;letter-spacing:.18em}
+.room-lobby-heading-copy h1{margin:7px 0 3px;color:#fff;font-family:Georgia,serif;font-size:clamp(28px,3vw,42px);font-weight:800;letter-spacing:.02em;text-shadow:0 4px 24px #6b2dba80}
+.room-lobby-heading-copy p{margin:0;color:#b9afcf;font-size:13px}
+.room-lobby-heading-stats{display:flex;align-items:stretch;gap:10px}
+.room-lobby-stat{min-width:104px;padding:10px 15px;border:1px solid #8d69c54d;border-radius:13px;background:linear-gradient(145deg,#211733ed,#100d1deb);box-shadow:inset 0 1px #ffffff0b,0 10px 25px #05030b55}
+.room-lobby-stat span{display:block;color:#9388aa;font-size:10px;font-weight:700}
+.room-lobby-stat b{display:block;margin-top:3px;color:#fff;font-size:23px;line-height:1.2}
+.room-lobby-stat b small{color:#9e91b7;font-size:12px}
+.room-lobby-stat-state{display:flex;align-items:center;gap:8px;color:#d9c8f9;font-size:11px;font-weight:800}
+.room-lobby-stat-state i,.room-scene-bottomline i,.room-machine-owner-card .machine-owner-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#65efb1;box-shadow:0 0 12px #65efb1}
+.room-lobby-columns{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start;gap:18px}
+.room-immersive-panel{min-width:0;padding:11px;border:1px solid #8c68c85c;border-radius:19px;background:linear-gradient(145deg,#171126f2,#0c0915f5);box-shadow:0 18px 50px #0008,inset 0 1px #ffffff12}
+.room-scene-frame{position:relative;width:100%;aspect-ratio:16/9;min-height:430px;overflow:hidden;border:1px solid #c2a2fa44;border-radius:13px;background:#100b19;isolation:isolate}
+.room-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 53%;filter:saturate(1.04) contrast(1.03)}
+.room-scene-vignette{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#090613c9 0%,#10071933 20%,#11091b12 54%,#08050fc9 100%),linear-gradient(90deg,#09051055,transparent 20%,transparent 80%,#09051055);pointer-events:none}
+.room-scene-topline{position:absolute;z-index:4;left:22px;right:22px;top:17px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.room-scene-brand{display:flex;align-items:center;gap:10px;color:#fff;text-shadow:0 2px 12px #000}
+.room-scene-moon{display:grid;place-items:center;width:38px;height:38px;border:1px solid #d5b2ff88;border-radius:12px;background:#261743d9;color:#e3c9ff;font-size:24px;box-shadow:0 0 22px #a46af555}
+.room-scene-brand b{display:block;font-family:Georgia,serif;font-size:13px;letter-spacing:.13em}
+.room-scene-brand small{display:block;margin-top:2px;color:#d8c2f2;font-size:10px}
+.room-scene-seat-total{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #dfc2ff66;border-radius:999px;background:#140d25d9;color:#fff;font-size:11px;font-weight:800;box-shadow:0 4px 18px #0006}
+.room-scene-phase{position:absolute;z-index:4;top:72px;left:50%;transform:translateX(-50%);padding:7px 15px;border:1px solid #c8a4ff65;border-radius:999px;background:#170d29dd;color:#e3d2ff;font-size:10px;font-weight:900;letter-spacing:.13em;white-space:nowrap;box-shadow:0 3px 18px #0007}
+.room-scene-phase-dot{display:inline-block;width:6px;height:6px;margin-right:7px;border-radius:50%;background:#c08bff;box-shadow:0 0 10px #c08bff}
+.room-scene-seats{position:absolute;z-index:3;inset:0}
+.room-scene-seat{position:absolute;display:flex;flex-direction:column;align-items:center;width:8.6%;min-width:53px;max-width:100px;transform:translateX(-50%);text-align:center}
+.room-scene-character{width:clamp(54px,7.5vw,104px);height:clamp(72px,10vw,138px);background-image:url('/images/werewolf-villager-sprites.svg');background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 6px 5px #09040eaa);transition:transform .2s ease,filter .2s ease}
+.room-scene-seat.occupied:hover .room-scene-character{transform:translateY(-5px) scale(1.04);filter:drop-shadow(0 0 13px #bd8fffaa)}
+.room-scene-player-tag{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:-3px;padding:5px 4px 6px;border:1px solid #cda8ff88;border-radius:8px;background:linear-gradient(180deg,#1c1129f2,#100a17f5);color:#fff;box-shadow:0 4px 13px #0008;backdrop-filter:blur(7px)}
+.room-scene-player-tag b{display:block;max-width:100%;overflow:hidden;color:#fff;font-size:clamp(9px,.83vw,12px);font-weight:900;text-overflow:ellipsis;white-space:nowrap}
+.room-scene-seat-number{display:grid;place-items:center;width:17px;height:17px;margin-top:-13px;border:1px solid #ebcb8c;border-radius:50%;background:#26182d;color:#f5d99c;font-size:9px;font-weight:900;box-shadow:0 0 9px #e2b75a66}
+.room-scene-player-tag small{color:#7ef0bd;font-size:9px;font-weight:800;white-space:nowrap}
+.room-scene-seat:not(.is-ready) .room-scene-player-tag small{color:#efc67e}
+.room-scene-empty-tag{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:28px;padding:7px 5px;border:1px dashed #d7c1ef70;border-radius:9px;background:#150e20a6;color:#dfd0f0;box-shadow:0 4px 13px #0005}
+.room-scene-empty-mark{display:grid;place-items:center;width:23px;height:23px;border:1px solid #b59ad966;border-radius:50%;color:#d6c1f5;font-size:17px;line-height:1}
+.room-scene-empty-tag b{font-size:10px}
+.room-scene-empty-tag small{color:#a89abb;font-size:8px;letter-spacing:.08em}
+.room-scene-center-seal{position:absolute;z-index:2;left:50%;top:68%;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-50%);color:#f2dcff;text-align:center;text-shadow:0 2px 10px #12051c}
+.room-scene-center-seal span{color:#e7c78c;font-size:20px}
+.room-scene-center-seal b{font-family:Georgia,serif;font-size:clamp(10px,1vw,14px);letter-spacing:.14em}
+.room-scene-center-seal small{color:#d5c4e4;font-size:9px}
+.room-scene-bottomline{position:absolute;z-index:4;left:17px;right:17px;bottom:12px;display:flex;justify-content:space-between;gap:10px;color:#dfd1ef;font-size:10px;text-shadow:0 2px 8px #000}
+.room-scene-bottomline span:first-child{display:flex;align-items:center;gap:7px}
+.room-scene-info-row{display:flex;align-items:stretch;gap:9px;margin-top:10px}
+.room-scene-info-row .room-machine-owner-card{flex:1}
+.room-scene-info-chip{display:flex;min-width:96px;flex-direction:column;justify-content:center;gap:4px;padding:8px 12px;border:1px solid #9c78d844;border-radius:10px;background:#1b1429;color:#a99cbd}
+.room-scene-info-chip span{font-size:10px}
+.room-scene-info-chip b{color:#fff;font-size:16px}
+.room-machine-owner-card{border-color:#a17bd85c!important;background:linear-gradient(120deg,#25173c,#151022)!important;color:#fff}
+.room-machine-owner-card>div b{color:#f4eaff}
+.room-machine-owner-card>div small{color:#a99bbf}
+.room-control-panel{border-color:#8a68bc66!important;background:linear-gradient(160deg,#1b1429f7,#0f0b17f7)!important;box-shadow:0 16px 42px #0007,inset 0 1px #fff1}
+.room-control-panel h2{color:#f4eaff!important}
+.room-control-panel>p{color:#afa3c1!important}
+.room-join-seat-panel,.room-bot-tools,.room-progress-stats,.room-started-note{border-color:#9875c74d!important;background:#100b19a8!important}
+.room-ready-button,.room-join-seat-button{background:linear-gradient(120deg,#8c55e8,#6036aa)!important;box-shadow:0 7px 22px #7042c755}
+.room-back-button{border-color:#705895!important;color:#d9c8f0!important}
+@media(max-width:1080px){.room-lobby-columns{grid-template-columns:minmax(0,1fr) 290px}.room-scene-frame{min-height:380px}.room-scene-character{width:clamp(48px,7vw,82px);height:clamp(64px,9vw,110px)}}
+@media(max-width:820px){.room-lobby-main{width:calc(100% - 22px);padding-top:16px}.room-lobby-heading{align-items:flex-start;flex-direction:column}.room-lobby-heading-stats{width:100%;flex-wrap:wrap}.room-lobby-stat{flex:1;min-width:90px}.room-lobby-columns{grid-template-columns:1fr}.room-scene-frame{min-height:360px}.room-control-panel{width:100%}}
+@media(max-width:560px){.room-immersive-panel{padding:6px;border-radius:13px}.room-scene-frame{min-height:430px;aspect-ratio:auto}.room-scene-art{object-position:center center}.room-scene-topline{left:10px;right:10px;top:10px}.room-scene-brand b{font-size:10px}.room-scene-brand small{font-size:9px}.room-scene-moon{width:30px;height:30px;font-size:19px}.room-scene-phase{top:56px;font-size:8px}.room-scene-seat{width:14%;min-width:0;max-width:none}.room-scene-seats{inset:10% 2% 6%}.room-scene-character{width:clamp(42px,13vw,64px);height:clamp(56px,17vw,86px)}.room-scene-player-tag{padding:4px 2px}.room-scene-player-tag b{font-size:9px}.room-scene-player-tag small{font-size:8px}.room-scene-empty-tag{margin-top:17px;padding:5px 2px}.room-scene-empty-tag b{font-size:8px}.room-scene-empty-tag small{font-size:7px}.room-scene-center-seal{top:68%}.room-scene-bottomline{left:9px;right:9px;bottom:8px;font-size:8px}.room-scene-info-row{flex-wrap:wrap}.room-scene-info-row .room-machine-owner-card{flex-basis:100%}.room-scene-info-chip{flex:1}.room-lobby-stat-state{font-size:9px}}
