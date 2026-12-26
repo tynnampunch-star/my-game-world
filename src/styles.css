@@ -1078,16 +1078,16 @@ button,a,input{touch-action:manipulation}
 .werewolf-master-stage{background:#100d1c!important}
 .werewolf-master-background{
  z-index:0!important;
- background-image:url("/images/werewolf-lobby-room.webp")!important;
- background-size:100% 100%!important;
- background-position:center center!important;
+ background-image:url("/images/werewolf-scenes.webp")!important;
+ background-size:100% 200%!important;
+ background-position:top center!important;
  background-repeat:no-repeat!important;
 }
 .werewolf-master-light-overlay{z-index:1!important}
-.werewolf-master-stage.night .werewolf-master-background{filter:saturate(.88) brightness(.68)!important}
-.werewolf-master-stage.day .werewolf-master-background{filter:saturate(1.02) brightness(1.06)!important}
+.werewolf-master-stage.night .werewolf-master-background{background-position:bottom center!important;filter:saturate(.96) brightness(.87)!important}
+.werewolf-master-stage.day .werewolf-master-background{background-position:top center!important;filter:saturate(1.03) brightness(1)!important}
 .werewolf-master-stage.voting .werewolf-master-background{filter:saturate(.72) hue-rotate(315deg) brightness(.65)!important}
 .werewolf-master-stage.ended .werewolf-master-background{filter:saturate(.7) sepia(.12) brightness(.58)!important}
 .werewolf-stage-avatar{
- background-image:url("/images/werewolf-villager-sprites.webp")!important;
+ background-image:url("/images/werewolf-characters.webp")!important;
 }
